@@ -9,6 +9,7 @@ on:
     paths:
       - '**.html'
       - 'assets/**'
+      - 'FIX_TO_FIX_Navigation_Trainer_v1.7/**'
       - 'scripts/actualizar_bitacora.py'
       - '.github/workflows/actualizacion-bitacora.yml'
 
@@ -58,7 +59,9 @@ jobs:
           key: argos-en-es-1.11.1-${{ runner.os }}
       - name: Actualizar idioma de los artículos guardados
         if: github.event_name == 'push'
-        run: python scripts/actualizar_bitacora.py --solo-idioma
+        run: |
+          python scripts/actualizar_bitacora.py --solo-idioma
+          python scripts/actualizar_bitacora.py --publicar-jst
       - name: Generar artículos y actualizar portada
         if: github.event_name != 'push'
         run: python scripts/actualizar_bitacora.py --publicar
@@ -73,7 +76,7 @@ jobs:
             echo "No hay publicaciones nuevas ni actualizaciones."
             exit 0
           fi
-          git commit -m "Publicar novedades NTSB con filtro editorial"
+          git commit -m "Actualizar publicaciones y archivo de la Bitácora"
           git push origin HEAD:main
       - name: Preparar archivos públicos
         shell: python
@@ -86,7 +89,8 @@ jobs:
           for patron in ("*.html", "*.css", "*.js", "*.ico", "*.png", "*.jpg", "*.jpeg", "*.svg", "*.webp", "*.txt", "*.xml", "*.webmanifest"):
               for archivo in raiz.glob(patron):
                   shutil.copy2(archivo, salida / archivo.name)
-          for nombre in ("articulos", "assets", "css", "js", "images", "imagenes", "img", "fonts"):
+          for nombre in ("articulos", "assets", "css", "js", "images", "imagenes", "img", "fonts",
+                         "FIX_TO_FIX_Navigation_Trainer_v1.7"):
               origen = raiz / nombre
               if origen.is_dir():
                   shutil.copytree(origen, salida / nombre, dirs_exist_ok=True)

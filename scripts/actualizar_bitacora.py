@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unicodedata
 import zipfile
 import hashlib
 from collections import Counter
@@ -19,6 +20,9 @@ from zoneinfo import ZoneInfo
 
 NTSB_DIRECTORIO = "https://data.ntsb.gov/avdata/filedirectory"
 JST_CATALOGO = "https://datos.jst.gob.ar/api/3/action/package_show?id=sucesos-aeronauticos"
+JST_INDICE = "https://intranet.jst.gob.ar/expedientes/w/busqueda-modos/"
+JST_FICHA = "https://so.jst.gob.ar/sucesos/"
+JST_VERSIONES = (("ib", "Básico"), ("iprel", "Preliminar"), ("iprov", "Provisional"), ("iso", "Final"))
 MIN_PALABRAS = 40
 ARCHIVOS_NTSB = re.compile(
     r'<td id="fileName">up\d{2}[A-Z]{3}\.zip</td>\s*'
@@ -197,19 +201,160 @@ def revisar_ntsb(hoy, zip_local):
     return eventos, aeronaves, narrativas
 
 
-def revisar_jst(hoy):
-    registros = leer_jst()
-    fichas = sum(
-        bool(fecha_valida(texto(registro, "fecha_suceso"), hoy))
-        and texto(registro, "clase_suceso").casefold() in {"accidente", "incidente grave"}
-        for registro in registros
+def leer_indice_jst(anio):
+    numero = 1
+    expedientes = {}
+    while True:
+        url = f"{JST_INDICE}?modo=2&anio={anio}&pagina={numero}"
+        respuesta = json.loads(descargar(url))
+        if not isinstance(respuesta, dict):
+            raise ValueError("El índice JST no devolvió un objeto JSON")
+        pagina = respuesta.get("paginas")
+        filas = respuesta.get("expedientes")
+        if not isinstance(pagina, dict) or pagina.get("actual") != numero or not isinstance(filas, list):
+            raise ValueError(f"Paginación inesperada del índice JST para {anio}, página {numero}")
+        for fila in filas:
+            if not isinstance(fila, dict) or type(fila.get("id")) is not int or fila["id"] <= 0:
+                raise ValueError("El índice JST devolvió un expediente sin identificador válido")
+            if fila["id"] in expedientes:
+                raise ValueError("El índice JST repitió un expediente durante la paginación")
+            expedientes[fila["id"]] = fila
+        siguiente = pagina.get("siguiente")
+        if siguiente == "":
+            if len(expedientes) != pagina.get("registros"):
+                raise ValueError("El índice JST devolvió un listado incompleto")
+            return expedientes.values()
+        if str(siguiente) != str(numero + 1) or not filas:
+            raise ValueError("El índice JST devolvió una página siguiente inválida")
+        numero += 1
+
+
+def matricula_jst(valor):
+    return re.sub(r"[^A-Z0-9]", "", valor.upper())
+
+
+def lugar_jst(valor):
+    sin_acentos = "".join(
+        letra for letra in unicodedata.normalize("NFKD", valor.casefold())
+        if not unicodedata.combining(letra)
     )
-    print(f"JST: {fichas} fichas fechadas de accidentes o incidentes graves.")
-    print("Las fichas quedan pendientes de vinculación con el informe o relato oficial.")
+    return " ".join(re.findall(r"[^\W_]+", sin_acentos))
+
+
+def revisar_jst(hoy, publicados=None):
+    publicados = publicados if publicados is not None else {}
+    fechas_guardadas = {a["fecha"] for a in publicados.values()}
+    desde = hoy - timedelta(days=90)
+    candidatos = []
+    for registro in leer_jst():
+        fecha = fecha_valida(texto(registro, "fecha_suceso"), hoy)
+        operaciones = {texto(registro, f"vehiculo{i}_operacion").casefold() for i in (1, 2)}
+        clase = texto(registro, "clase_suceso").casefold()
+        general_relevante = "aviación general" in operaciones and (
+            clase == "incidente grave" or (
+                clase == "accidente" and texto(registro, "nivel_lesiones").casefold() == "fatal"
+            )
+        )
+        if (fecha and (fecha >= desde or fecha.isoformat() in fechas_guardadas)
+                and ("aviación comercial" in operaciones or general_relevante)):
+            candidatos.append(registro)
+
+    por_fecha_matricula = {}
+    anios = {int(r["fecha_suceso"][:4]) for r in candidatos}
+    for anio in sorted(anios):
+        for expediente in leer_indice_jst(anio):
+            vehiculos = expediente.get("vehiculos")
+            if not isinstance(vehiculos, list) or any(not isinstance(v, dict) for v in vehiculos):
+                raise ValueError("El índice JST devolvió una lista de aeronaves inválida")
+            for vehiculo in vehiculos:
+                matricula = matricula_jst(texto(vehiculo, "matricula"))
+                if matricula not in {"", "SM", "SD"}:
+                    clave = (texto(expediente, "fecha"), matricula)
+                    por_fecha_matricula.setdefault(clave, {})[expediente["id"]] = expediente
+
+    vinculados = 0
+    articulos = {}
+    for registro in sorted(candidatos, key=lambda r: r["fecha_suceso"], reverse=True):
+        fecha = registro["fecha_suceso"]
+        matriculas = {matricula_jst(texto(registro, f"vehiculo{i}_matricula")) for i in (1, 2)}
+        coincidencias = {}
+        for matricula in matriculas:
+            coincidencias.update(por_fecha_matricula.get((fecha, matricula), {}))
+        localidad = lugar_jst(texto(registro, "localidad"))
+        if len(coincidencias) == 1 and localidad:
+            expediente = next(iter(coincidencias.values()))
+            lugar = lugar_jst(texto(expediente, "lugar"))
+            if f" {localidad} " in f" {lugar} ":
+                versiones = {etapa: texto(expediente, campo) for campo, etapa in JST_VERSIONES
+                             if fecha_valida(texto(expediente, campo), hoy)}
+                resumen = ", ".join(f"{etapa} {dia}" for etapa, dia in versiones.items())
+                print(f"  {fecha} | {texto(expediente, 'nro_expediente')} | "
+                      f"{resumen or 'sin versión fechada'} | {JST_FICHA}{expediente['id']}")
+                vinculados += 1
+                identificador = str(expediente["id"])
+                if fecha >= desde.isoformat() or identificador in publicados:
+                    articulo = articulo_jst(registro, expediente, versiones)
+                    if articulo:
+                        articulos[identificador] = articulo
+                    else:
+                        print("    Fuera de publicación: no cumple los requisitos de aeronave, operación o informe.")
+                continue
+        print(f"  {fecha} | {', '.join(sorted(matriculas - {'', 'SM', 'SD'})) or 'sin matrícula'} "
+              f"| pendiente de revisión ({len(coincidencias)} coincidencias por fecha y matrícula)")
+    print(f"JST: {len(candidatos)} candidatos recientes o ya publicados, {vinculados} vinculados, "
+          f"{len(candidatos) - vinculados} pendientes. Selección preliminar según el catálogo.")
+    return articulos
+
+
+def articulo_jst(registro, expediente, versiones):
+    tipo = texto(registro, "clase_suceso")
+    clase = tipo.casefold()
+    general_publicable = (
+        clase == "accidente" and texto(registro, "nivel_lesiones").casefold() == "fatal"
+    ) or (
+        clase == "incidente grave" and any(etapa in versiones for etapa in ("Preliminar", "Provisional", "Final"))
+    )
+    operaciones = {
+        matricula_jst(texto(registro, f"vehiculo{i}_matricula")):
+        texto(registro, f"vehiculo{i}_operacion").casefold() for i in (1, 2)
+    }
+    aviones = []
+    for vehiculo in expediente["vehiculos"]:
+        matricula = matricula_jst(texto(vehiculo, "matricula"))
+        operacion = texto(vehiculo, "operacion").casefold()
+        if (texto(vehiculo, "tipo").casefold() != "avión" or matricula in {"", "SM", "SD"}
+                or operacion != operaciones.get(matricula)):
+            continue
+        if operacion == "aviación comercial" or (operacion == "aviación general" and general_publicable):
+            aviones.append(vehiculo)
+    if not aviones or not (numero := texto(expediente, "nro_expediente")):
+        return None
+    matriculas = ", ".join(sorted({texto(v, "matricula") for v in aviones}))
+    localidad = texto(registro, "localidad")
+    return dict(
+        expediente=numero, fecha=registro["fecha_suceso"], titulo=f"{tipo}: {matriculas} en {localidad}",
+        lugar=texto(expediente, "lugar"), estado=texto(expediente, "estado"),
+        versiones=versiones,
+    )
 
 
 INICIO_AUTO = "<!-- BITACORA-AUTO-INICIO -->"
 FIN_AUTO = "<!-- BITACORA-AUTO-FIN -->"
+INICIO_JST = "<!-- BITACORA-JST-INICIO -->"
+FIN_JST = "<!-- BITACORA-JST-FIN -->"
+INICIO_ARCHIVO = "<!-- BITACORA-ARCHIVO-INICIO -->"
+FIN_ARCHIVO = "<!-- BITACORA-ARCHIVO-FIN -->"
+ESTILOS_JST = """<style id="estilos-jst">
+#automaticas-jst .grid, #archivo .grid { align-items: start; }
+.jst-detalle { overflow-wrap: anywhere; }
+.jst-detalle summary { color: #08699f; cursor: pointer; font-weight: 650; padding-block: .5rem; }
+.jst-detalle[open] summary { border-bottom: 1px solid #d7e2eb; }
+.jst-detalle dl { margin: 1rem 0; font-size: .95em; }
+.jst-detalle dt { font-weight: 650; }
+.jst-detalle dd { margin: 0 0 .65rem; }
+.jst-detalle h4 { margin: .85rem 0 .35rem; }
+.jst-detalle p, .jst-detalle ul { margin: .35rem 0 .85rem; }
+</style>"""
 
 
 def articulos_ntsb(eventos, aeronaves, narrativas, hoy):
@@ -426,19 +571,190 @@ def publicar_ntsb(raiz, datos, hoy):
     print(f"Publicación: {nuevos} artículos nuevos, {cambios - nuevos} actualizados.")
 
 
+def publicar_jst(raiz, hoy):
+    manifiesto = raiz / "data" / "jst-publicados.json"
+    guardados = json.loads(manifiesto.read_text(encoding="utf-8")) if manifiesto.exists() else {}
+    if not isinstance(guardados, dict) or any(
+        not re.fullmatch(r"[1-9][0-9]*", clave)
+        or not isinstance(entrada, dict)
+        or not fecha_valida(texto(entrada, "fecha"), hoy)
+        for clave, entrada in guardados.items()
+    ):
+        raise ValueError("Registro de publicaciones JST inválido")
+    vigentes = revisar_jst(hoy, guardados)
+    articulos = guardados.copy()
+    for clave, entrada in vigentes.items():
+        anterior = guardados.get(clave, {})
+        publicado = anterior.get("publicado") or anterior.get("actualizado") or hoy.isoformat()
+        if entrada != {k: v for k, v in anterior.items() if k not in {"actualizado", "publicado"}}:
+            articulos[clave] = dict(entrada, publicado=publicado, actualizado=hoy.isoformat())
+        elif "publicado" not in anterior:
+            articulos[clave] = dict(anterior, publicado=publicado)
+    if not articulos:
+        return
+
+    indice = raiz / "index.html"
+    portada = indice.read_text(encoding="utf-8")
+    estilos = re.search(r"<style>.*?</style>", portada, re.S)
+    if not estilos or portada.count(FIN_AUTO) != 1:
+        raise ValueError("La portada no tiene el bloque automático esperado")
+    tarjetas = []
+    paginas = {}
+    for clave, entrada in sorted(articulos.items(), key=lambda par: (
+            par[1]["actualizado"], par[1]["fecha"], par[0]), reverse=True):
+        titulo = escape(entrada["titulo"])
+        ruta = f"articulos/jst-{clave}.html"
+        versiones = "".join(
+            f"<li>{escape(etapa)} · {escape(dia)}</li>"
+            for etapa, dia in entrada["versiones"].items()
+        )
+        informes = f"<ul>{versiones}</ul>" if versiones else "<p>Sin informe fechado en el índice JST.</p>"
+        tarjetas.append(
+            f'<div class="card" data-articulo="{ruta}"><span class="tag">{escape(entrada["actualizado"])}</span>'
+            f'<h3>{titulo}</h3><details class="jst-detalle"><summary>Leer ficha</summary>'
+            f'<dl><dt>Fecha del suceso</dt><dd>{escape(entrada["fecha"])}</dd>'
+            f'<dt>Lugar</dt><dd>{escape(entrada["lugar"])}</dd>'
+            f'<dt>Expediente</dt><dd>{escape(entrada["expediente"])}</dd>'
+            f'<dt>Estado</dt><dd>{escape(entrada["estado"])}</dd></dl>'
+            f'<h4>Informes de la JST</h4>{informes}'
+            f'<a href="{JST_FICHA}{clave}" target="_blank" rel="noopener">Ver ficha oficial en la JST ↗</a>'
+            f' · <a href="{ruta}">Abrir ficha en la Bitácora</a></details></div>'
+        )
+        paginas[raiz / ruta] = (
+            '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{titulo} | Bitácora de Seguridad Aérea</title>{estilos.group()}</head>'
+            '<body><main><p><a href="../index.html#automaticas-jst">Volver a la Bitácora</a></p>'
+            f'<h1>{titulo}</h1><p>Suceso del {escape(entrada["fecha"])} · {escape(entrada["lugar"])}</p>'
+            f'<p>Expediente {escape(entrada["expediente"])} · {escape(entrada["estado"])}</p>'
+            f'<h2>Informes de la JST</h2>{informes}'
+            f'<p>Fuente: Junta de Seguridad en el Transporte. <a href="{JST_FICHA}{clave}">'
+            'Consultar la ficha y los informes oficiales</a>.</p></main></body></html>\n'
+        )
+    bloque = (
+        INICIO_JST + '<section id="automaticas-jst"><h2 class="section">Últimas publicaciones · JST</h2>'
+        '<div class="grid">' + "\n".join(tarjetas) + "</div></section>" + FIN_JST
+    )
+    if INICIO_JST in portada or FIN_JST in portada:
+        if (portada.count(INICIO_JST) != 1 or portada.count(FIN_JST) != 1
+                or portada.index(INICIO_JST) >= portada.index(FIN_JST)):
+            raise ValueError("Marcadores JST de la portada inválidos")
+        portada = re.sub(re.escape(INICIO_JST) + r".*?" + re.escape(FIN_JST),
+                         lambda _: bloque, portada, flags=re.S)
+    else:
+        portada = portada.replace(INICIO_AUTO, bloque + INICIO_AUTO, 1)
+    if 'id="estilos-jst"' not in portada:
+        portada = portada.replace("</head>", ESTILOS_JST + "</head>", 1)
+
+    paginas[manifiesto] = json.dumps(articulos, ensure_ascii=False, indent=2) + "\n"
+    paginas[indice] = portada
+    for destino, contenido in paginas.items():
+        if destino.exists() and destino.read_text(encoding="utf-8") == contenido:
+            continue
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        temporal = destino.with_suffix(destino.suffix + ".tmp")
+        temporal.write_text(contenido, encoding="utf-8")
+        temporal.replace(destino)
+
+
+def ordenar_portada(raiz, hoy):
+    indice = raiz / "index.html"
+    portada = indice.read_text(encoding="utf-8")
+    originales = portada
+    archivo_fechas = raiz / "data" / "fechas-portada.json"
+    fechas = json.loads(archivo_fechas.read_text(encoding="utf-8")) if archivo_fechas.exists() else {}
+    for fuente in ("jst", "ntsb"):
+        manifiesto = raiz / "data" / f"{fuente}-publicados.json"
+        if manifiesto.exists():
+            for clave, entrada in json.loads(manifiesto.read_text(encoding="utf-8")).items():
+                href = f"articulos/{fuente}-{clave}.html"
+                fechas[href] = entrada.get("publicado") or fechas.get(href) or entrada["actualizado"]
+
+    bloque_jst = re.search(re.escape(INICIO_JST) + r".*?" + re.escape(FIN_JST), portada, re.S)
+    if bloque_jst and INICIO_AUTO in portada and bloque_jst.start() > portada.index(INICIO_AUTO):
+        portada = portada[:bloque_jst.start()] + portada[bloque_jst.end():]
+        portada = portada.replace(INICIO_AUTO, bloque_jst[0] + INICIO_AUTO, 1)
+
+    tarjetas = re.compile(r'<div class="card"(?: data-articulo="[^"]+")?>.*?</div>', re.S)
+    rincon = re.compile(re.escape(INICIO_ARCHIVO) + r".*?" + re.escape(FIN_ARCHIVO), re.S)
+    archivadas = {}
+
+    def enlace(tarjeta):
+        href = re.search(r'<a\b[^>]*href="((?:articulos/)?[A-Za-z0-9_-]+\.html)"', tarjeta)
+        return href[1] if href else None
+
+    bloque = rincon.search(portada)
+    if bloque:
+        for tarjeta in tarjetas.findall(bloque[0]):
+            href = enlace(tarjeta)
+            if href:
+                archivadas[href] = tarjeta
+        portada = rincon.sub("", portada, count=1)
+
+    movidas = set()
+
+    def mover(coincidencia):
+        tarjeta = coincidencia[0]
+        href = enlace(tarjeta)
+        if not href:
+            return tarjeta
+        publicado = fecha_valida(fechas.setdefault(href, hoy.isoformat()), hoy)
+        if href in archivadas or (publicado and (hoy - publicado).days >= 30):
+            if href not in movidas:
+                archivadas[href] = tarjeta
+                movidas.add(href)
+            return ""
+        return tarjeta
+
+    portada = tarjetas.sub(mover, portada)
+    orden = sorted(archivadas, key=lambda href: (fechas.get(href, ""), href), reverse=True)
+    contenido = ('<div class="grid">' + "\n".join(archivadas[href] for href in orden) + "</div>"
+                 if orden else "<p>Todavía no hay publicaciones archivadas.</p>")
+    archivo = INICIO_ARCHIVO + '<section id="archivo"><h2 class="section">Archivo</h2>' + contenido + "</section>" + FIN_ARCHIVO
+    if portada.count("</main>") != 1:
+        raise ValueError("La portada no tiene un cierre main único para el Archivo")
+    portada = portada.replace("</main>", archivo + "</main>", 1)
+    if 'href="index.html#archivo"' not in portada:
+        portada = portada.replace("</nav>", '<a href="index.html#archivo">Archivo</a></nav>', 1)
+    datos = json.dumps(fechas, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    if not archivo_fechas.exists() or archivo_fechas.read_text(encoding="utf-8") != datos:
+        archivo_fechas.parent.mkdir(parents=True, exist_ok=True)
+        temporal = archivo_fechas.with_suffix(".tmp")
+        temporal.write_text(datos, encoding="utf-8")
+        temporal.replace(archivo_fechas)
+    if portada != originales:
+        temporal = indice.with_suffix(".tmp")
+        temporal.write_text(portada, encoding="utf-8")
+        temporal.replace(indice)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Revisar candidatos para la Bitácora.")
     parser.add_argument("--ntsb-zip", type=Path, help="Usar un ZIP local de NTSB para pruebas.")
-    parser.add_argument("--publicar", action="store_true", help="Generar artículos y actualizar la portada.")
-    parser.add_argument("--solo-idioma", action="store_true", help="Traducir los artículos guardados sin consultar nuevas fuentes.")
+    modo = parser.add_mutually_exclusive_group()
+    modo.add_argument("--publicar", action="store_true", help="Generar artículos y actualizar la portada.")
+    modo.add_argument("--solo-idioma", action="store_true", help="Traducir los artículos guardados sin consultar nuevas fuentes.")
+    modo.add_argument("--solo-jst", action="store_true", help="Revisar el cruce JST sin generar publicaciones.")
+    modo.add_argument("--publicar-jst", action="store_true", help="Actualizar las fichas JST y el Archivo.")
     args = parser.parse_args()
     hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    if args.publicar_jst:
+        raiz = Path(__file__).resolve().parents[1]
+        try:
+            publicar_jst(raiz, hoy)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"JST: actualización omitida. {error}")
+        ordenar_portada(raiz, hoy)
+        return
     if args.solo_idioma:
-        publicar_ntsb(Path(__file__).resolve().parents[1], ([], [], []), hoy)
+        raiz = Path(__file__).resolve().parents[1]
+        publicar_ntsb(raiz, ([], [], []), hoy)
+        ordenar_portada(raiz, hoy)
         return
     fuentes = (("NTSB", revisar_ntsb, (hoy, args.ntsb_zip)), ("JST", revisar_jst, (hoy,)))
-    if args.publicar:
-        # JST todavía no genera artículos: una consulta ajena no debe bloquear NTSB.
+    if args.solo_jst:
+        fuentes = fuentes[1:]
+    elif args.publicar:
         fuentes = fuentes[:1]
     errores = []
     datos_ntsb = None
@@ -451,7 +767,13 @@ def main():
             detalle = getattr(error, "stderr", None) or str(error)
             errores.append(f"{nombre}: {detalle.strip()}")
     if args.publicar and datos_ntsb is not None:
-        publicar_ntsb(Path(__file__).resolve().parents[1], datos_ntsb, hoy)
+        raiz = Path(__file__).resolve().parents[1]
+        publicar_ntsb(raiz, datos_ntsb, hoy)
+        try:
+            publicar_jst(raiz, hoy)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"JST: actualización omitida. {error}")
+        ordenar_portada(raiz, hoy)
     else:
         print("Revisión terminada. No se generaron publicaciones.")
     if errores:
