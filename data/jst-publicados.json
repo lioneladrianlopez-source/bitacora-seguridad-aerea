@@ -6,8 +6,11 @@
     "lugar": "Zona Tma Baires (Buenos Aires)",
     "estado": "En curso",
     "versiones": {},
+    "categorias": [
+      "comercial"
+    ],
     "publicado": "2026-12-07",
-    "actualizado": "2026-12-07"
+    "actualizado": "2026-12-11"
   },
   "3385": {
     "expediente": "EX-2026-107472717- -APN-DNISAE#JST",
@@ -16,8 +19,11 @@
     "lugar": "Aeropuerto Posadas Gral José De San Martín (Sarp) (Misiones)",
     "estado": "En curso",
     "versiones": {},
+    "categorias": [
+      "comercial"
+    ],
     "publicado": "2026-12-07",
-    "actualizado": "2026-12-07"
+    "actualizado": "2026-12-11"
   },
   "3342": {
     "expediente": "EX-2026-89635428- -APN-DNISAE#JST",
@@ -28,8 +34,11 @@
     "versiones": {
       "Básico": "2026-09-15"
     },
+    "categorias": [
+      "comercial"
+    ],
     "publicado": "2026-12-07",
-    "actualizado": "2026-12-07"
+    "actualizado": "2026-12-11"
   },
   "3341": {
     "expediente": "EX-2026-88509526- -APN-DNISAE#JST",
@@ -41,7 +50,10 @@
       "Básico": "2026-09-14",
       "Preliminar": "2026-10-26"
     },
+    "categorias": [
+      "general"
+    ],
     "publicado": "2026-12-07",
-    "actualizado": "2026-12-07"
+    "actualizado": "2026-12-11"
   }
 }
