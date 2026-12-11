@@ -335,6 +335,7 @@ def articulo_jst(registro, expediente, versiones):
         expediente=numero, fecha=registro["fecha_suceso"], titulo=f"{tipo}: {matriculas} en {localidad}",
         lugar=texto(expediente, "lugar"), estado=texto(expediente, "estado"),
         versiones=versiones,
+        categorias=sorted({"comercial" if texto(v, "operacion").casefold() == "aviación comercial" else "general" for v in aviones}),
     )
 
 
