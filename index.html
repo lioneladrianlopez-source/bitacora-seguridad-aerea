@@ -16,6 +16,14 @@
 .filtro-fuentes a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 main[data-fuente="jst"] > :not(#fuentes, #automaticas-jst),
 main[data-fuente="ntsb"] > :not(#fuentes, #automaticas) { display: none; }
+</style><style id="estilos-categorias">
+#fuente-jst,#fuente-ntsb{color:#B32632;border-color:#B32632}
+#fuente-jst[aria-current="true"],#fuente-ntsb[aria-current="true"]{background:#B32632;border-color:#B32632;color:white}
+#automaticas-jst .section,#automaticas .section,#automaticas-jst .tag,#automaticas .tag{color:#B32632}
+.filtro-categorias{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
+.filtro-categorias button{background:white;color:#B32632;border:1px solid #B32632}
+.filtro-categorias button[aria-pressed="true"]{background:#B32632;color:white}
+#automaticas-jst .card[hidden],#automaticas .card[hidden]{display:none!important}
 </style></head><body><header><strong>✈ Bitácora de Seguridad Aérea</strong><div><small>Conocer los hechos para volar más seguros</small></div><nav><a href="index.html">Inicio</a><a href="index.html#semanal">Última actualización</a><a href="index.html#accidentes">Accidentes</a><a href="index.html#incidentes">Incidentes</a><a href="index.html#investigaciones">Investigaciones</a><a href="index.html#novedades">Novedades</a><a href="index.html#efemerides">Efemérides</a><a href="FIX_TO_FIX_Navigation_Trainer_v1.7/index.html">FIX TO FIX</a><a href="index.html#archivo">Archivo</a></nav></header><main><section class="hero"><small>EDICIÓN AMPLIADA · 9 AL 15 DE NOVIEMBRE DE 2026</small><h1>Seguridad aérea, investigación y aprendizaje</h1><p>Accidentes, incidentes, informes técnicos y novedades de la actividad aeronáutica. Publicación en castellano para pilotos y aficionados.</p><p class="muted">Versión de revisión: los artículos aún no están validados para difusión pública.</p></section><nav id="fuentes" class="filtro-fuentes" aria-label="Filtrar por fuente">
 <a href="#fuentes" aria-current="true">Todo</a>
 <a id="fuente-jst" href="#fuente-jst" aria-controls="automaticas-jst">JST</a>
@@ -52,7 +60,7 @@ main[data-fuente="ntsb"] > :not(#fuentes, #automaticas) { display: none; }
   <p>Accidente del 17 de febrero de 2025 · CRJ‑900LR · Investigación canadiense abierta.</p>
   <a href="delta-connection-4819-toronto.html">Abrir expediente →</a>
 </div>
-<div class="card"><span class="tag">15 nov 2026</span><h3>Learjet 35A: actualización judicial</h3><p>Río Grande, Argentina · accidente de 2022</p><a href="informe-03.html">Abrir expediente →</a></div><div class="card"><span class="tag">13 nov 2026</span><h3>Beechcraft Baron VH-AKH: informe preliminar</h3><p>Australia · accidente del 25 de agosto</p><a href="informe-05.html">Abrir expediente →</a></div></div><h2 class="section" id="novedades">Novedades aeronáuticas</h2><div class="grid"><div class="card"><span class="tag">14 nov 2026 · publicado el 17 nov · novedades</span><h3>CE-25A: primer vuelo con tripulación del avión eléctrico de COMAC</h3><p>Ensayo en China con dos pilotos y un ingeniero. Prestaciones anunciadas y certificación todavía en trámite.</p><a href="ce-25a-primer-vuelo-tripulado.html">Leer artículo →</a></div></div><h2 class="section" id="efemerides">Efemérides aeronáuticas</h2><div class="card"><p>Próximamente: acontecimientos históricos verificados y organizados por fecha.</p></div><h2 class="section">Criterio editorial</h2><p>Se distinguen hechos confirmados, hipótesis, informes preliminares, informes finales y actuaciones judiciales. Las fuentes se enlazan en cada expediente. No se atribuyen causas hasta que existan elementos suficientes.</p><!-- BITACORA-ARCHIVO-INICIO --><section id="archivo"><h2 class="section">Archivo</h2><p>Todavía no hay publicaciones archivadas.</p></section><!-- BITACORA-ARCHIVO-FIN --></main><footer>Bitácora de Seguridad Aérea · Edición de revisión editorial · Última actualización · 16 nov 2026</footer><script>
+<div class="card"><span class="tag">15 nov 2026</span><h3>Learjet 35A: actualización judicial</h3><p>Río Grande, Argentina · accidente de 2022</p><a href="informe-03.html">Abrir expediente →</a></div><div class="card"><span class="tag">13 nov 2026</span><h3>Beechcraft Baron VH-AKH: informe preliminar</h3><p>Australia · accidente del 25 de agosto</p><a href="informe-05.html">Abrir expediente →</a></div></div><h2 class="section" id="novedades">Novedades aeronáuticas</h2><div class="grid"><div class="card"><span class="tag">14 nov 2026 · publicado el 17 nov · novedades</span><h3>CE-25A: primer vuelo con tripulación del avión eléctrico de COMAC</h3><p>Ensayo en China con dos pilotos y un ingeniero. Prestaciones anunciadas y certificación todavía en trámite.</p><a href="ce-25a-primer-vuelo-tripulado.html">Leer artículo →</a></div></div><h2 class="section" id="efemerides">Efemérides aeronáuticas</h2><div class="card"><p>Próximamente: acontecimientos históricos verificados y organizados por fecha.</p></div><h2 class="section">Criterio editorial</h2><p>Se distinguen hechos confirmados, hipótesis, informes preliminares, informes finales y actuaciones judiciales. Las fuentes se enlazan en cada expediente. No se atribuyen causas hasta que existan elementos suficientes.</p><!-- BITACORA-ARCHIVO-INICIO --><section id="archivo"><h2 class="section">Archivo</h2><p>Todavía no hay publicaciones archivadas.</p></section><!-- BITACORA-ARCHIVO-FIN --></main><footer>Bitácora de Seguridad Aérea · Edición de revisión editorial · Última actualización · 11 de diciembre de 2026</footer><script>
 (() => {
   const selector = document.getElementById("fuentes");
   const portada = selector.closest("main");
@@ -81,5 +89,56 @@ main[data-fuente="ntsb"] > :not(#fuentes, #automaticas) { display: none; }
 
   mostrarFuente();
   window.addEventListener("hashchange", mostrarFuente);
+})();
+</script><script id="filtros-categorias">
+(() => {
+  const normalizar = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  for (const [fuente,id] of [["jst","automaticas-jst"],["ntsb","automaticas"]]) {
+    const seccion = document.getElementById(id);
+    if (!seccion) continue;
+    const tarjetas = [...seccion.querySelectorAll(".grid .card")];
+    const barra = document.createElement("div");
+    barra.className = "filtro-categorias";
+    barra.setAttribute("role","group");
+    barra.setAttribute("aria-label","Tipo de aviación · "+fuente.toUpperCase());
+    const estado = document.createElement("p");
+    estado.setAttribute("role","status");
+    estado.className = "muted";
+    let categoria = "todos", datos = null;
+    const botones = [];
+    function aplicar() {
+      let visibles = 0;
+      for (const tarjeta of tarjetas) {
+        const ruta = tarjeta.dataset.articulo || tarjeta.querySelector('a[href^="articulos/"]')?.getAttribute("href") || "";
+        const clave = ruta.match(new RegExp("^articulos/"+fuente+"-([A-Za-z0-9]+)\\.html$"))?.[1];
+        const entrada = clave && datos && Object.prototype.hasOwnProperty.call(datos,clave) ? datos[clave] : null;
+        const valores = fuente === "jst" ? (Array.isArray(entrada?.categorias) ? entrada.categorias.map(normalizar) : []) :
+          [normalizar(entrada?.categoria)].map(v => v === "transporte aereo comercial" ? "comercial" : v === "aviacion general · accidente fatal" ? "general" : "");
+        tarjeta.hidden = categoria !== "todos" && !valores.includes(categoria);
+        if (!tarjeta.hidden) visibles++;
+      }
+      for (const boton of botones) boton.setAttribute("aria-pressed",String(boton.dataset.categoria === categoria));
+      estado.textContent = visibles ? "" : "No hay sucesos de esta categoría en esta sección.";
+    }
+    for (const [valor,etiqueta] of [["todos","Todos los sucesos"],["general","Aviación general"],["comercial","Aviación comercial"]]) {
+      const boton = document.createElement("button");
+      boton.type = "button"; boton.textContent = etiqueta; boton.dataset.categoria = valor;
+      boton.disabled = valor !== "todos";
+      boton.addEventListener("click",() => { categoria = valor; aplicar(); });
+      botones.push(boton); barra.append(boton);
+    }
+    seccion.querySelector("h2").after(barra,estado);
+    aplicar();
+    fetch("data/"+fuente+"-publicados.json",{cache:"no-cache"}).then(r => {
+      if (!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(d => {
+      if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("Manifiesto inválido");
+      datos = d; botones.forEach(b => b.disabled = false); aplicar();
+    }).catch(() => { estado.textContent = "Clasificación temporalmente no disponible; se muestran todos los sucesos."; });
+  }
+  const fecha = document.querySelector("#semanal");
+  const pie = document.querySelector("footer");
+  if (fecha && pie) pie.textContent = "Bitácora de Seguridad Aérea · Edición de revisión editorial · "+fecha.textContent;
 })();
 </script></body></html>
