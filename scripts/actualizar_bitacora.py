@@ -252,7 +252,7 @@ def revisar_jst(hoy, publicados=None):
         clase = texto(registro, "clase_suceso").casefold()
         general_relevante = "aviación general" in operaciones and (
             clase == "incidente grave" or (
-                clase == "accidente" and texto(registro, "nivel_lesiones").casefold() == "fatal"
+                clase == "accidente"
             )
         )
         if (fecha and (fecha >= desde or fecha.isoformat() in fechas_guardadas)
@@ -310,7 +310,7 @@ def articulo_jst(registro, expediente, versiones):
     tipo = texto(registro, "clase_suceso")
     clase = tipo.casefold()
     general_publicable = (
-        clase == "accidente" and texto(registro, "nivel_lesiones").casefold() == "fatal"
+        clase == "accidente"
     ) or (
         clase == "incidente grave" and any(etapa in versiones for etapa in ("Preliminar", "Provisional", "Final"))
     )
