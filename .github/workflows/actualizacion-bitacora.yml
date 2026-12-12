@@ -90,7 +90,7 @@ jobs:
               for archivo in raiz.glob(patron):
                   shutil.copy2(archivo, salida / archivo.name)
           for nombre in ("articulos", "assets", "css", "js", "images", "imagenes", "img", "fonts",
-                         "FIX_TO_FIX_Navigation_Trainer_v1.7"):
+                         "FIX_TO_FIX_Navigation_Trainer_v1.7", "data"):
               origen = raiz / nombre
               if origen.is_dir():
                   shutil.copytree(origen, salida / nombre, dirs_exist_ok=True)
