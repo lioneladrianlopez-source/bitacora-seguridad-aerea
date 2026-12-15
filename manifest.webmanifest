@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Bitácora de Seguridad Aérea",
+  "short_name": "Bitácora Aérea",
+  "lang": "es-AR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8fa",
+  "theme_color": "#0a2138",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
