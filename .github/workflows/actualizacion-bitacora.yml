@@ -84,7 +84,7 @@ jobs:
           git push origin HEAD:main
       - name: Preparar archivos públicos
         env:
-          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID }}
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
         shell: python
         run: |
           from pathlib import Path
@@ -115,7 +115,7 @@ jobs:
         uses: actions/deploy-pages@v4
       - name: Enviar avisos de nuevas publicaciones
         env:
-          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID }}
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
           ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
         run: python scripts/notificar_bitacora.py --site _site --send
       - name: Guardar estado de avisos

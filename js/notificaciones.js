@@ -62,7 +62,7 @@
         const timer = setTimeout(() => reject(new Error('tiempo de espera')),20000);
         window.OneSignalDeferred.push(async OneSignal => {
           try {
-            await OneSignal.init({appId:config.appId, serviceWorkerPath:'js/OneSignalSDKWorker.js',serviceWorkerParam:{scope:new URL('./js/',location.href).pathname},notifyButton:{enable:false},welcomeNotification:{disable:true},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});
+            await OneSignal.init({appId:config.appId, safari_web_id:'web.onesignal.auto.67c39979-7446-4274-a748-fcdf2406257a', serviceWorkerPath:'js/OneSignalSDKWorker.js',serviceWorkerParam:{scope:new URL('./js/',location.href).pathname},notifyButton:{enable:false},welcomeNotification:{disable:true},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});
             sdk = OneSignal;
             restore(await sdk.User.getTags());
             sdk.User.PushSubscription.addEventListener('change', () => { if (!busy) refresh(); });
