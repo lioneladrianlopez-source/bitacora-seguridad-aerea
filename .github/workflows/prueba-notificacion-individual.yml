@@ -1,0 +1,62 @@
+name: Prueba individual de notificaciones
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: prueba-individual-push
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Enviar un único aviso al dispositivo de prueba
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+          TARGET_SUBSCRIPTION: ${{ secrets.ONESIGNAL_TEST_SUBSCRIPTION_ID }}
+        shell: python
+        run: |
+          import json, os, uuid
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          app_id = os.environ.get("ONESIGNAL_APP_ID", "")
+          api_key = os.environ.get("ONESIGNAL_API_KEY", "")
+          target = os.environ.get("TARGET_SUBSCRIPTION", "").strip()
+          if not api_key or not target:
+              raise SystemExit("Falta la clave privada o el identificador del dispositivo de prueba.")
+          try:
+              uuid.UUID(app_id)
+              target = str(uuid.UUID(target))
+          except ValueError:
+              raise SystemExit("Identificador no válido; no se envió nada.")
+          payload = {
+              "app_id": app_id,
+              "target_channel": "push",
+              "include_subscription_ids": [target],
+              "headings": {"en": "Bitácora de Seguridad Aérea"},
+              "contents": {"en": "¡Prueba de notificación! Si recibiste este aviso, el sistema de alertas está funcionando."},
+              "url": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/",
+              "idempotency_key": str(uuid.uuid5(uuid.NAMESPACE_URL, "bitacora-test-" + os.environ["GITHUB_RUN_ID"])),
+          }
+          request = Request("https://api.onesignal.com/notifications?c=push",
+                            data=json.dumps(payload).encode(),
+                            headers={"Authorization": "Key " + api_key,
+                                     "Content-Type": "application/json",
+                                     "Accept": "application/json"})
+          try:
+              with urlopen(request, timeout=25) as response:
+                  data = json.load(response)
+          except HTTPError as error:
+              raise SystemExit(f"OneSignal respondió HTTP {error.code}; envío no confirmado.") from None
+          except (URLError, TimeoutError, ValueError):
+              raise SystemExit("No se recibió una respuesta válida de OneSignal.") from None
+          if not data.get("id"):
+              raise SystemExit("OneSignal no aceptó el envío: revisá el registro y el código del dispositivo.")
+          if data.get("errors"):
+              raise SystemExit("OneSignal devolvió errores al procesar el dispositivo de prueba.")
+          print("OneSignal aceptó el aviso individual. Pendiente confirmar recepción en el teléfono.")
