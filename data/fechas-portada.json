@@ -1,4 +1,6 @@
 {
+  "a220-airbaltic-copenhague.html": "2026-12-18",
+  "a320-jetstar-townsville.html": "2026-12-18",
   "articulos/jst-3341.html": "2026-12-07",
   "articulos/jst-3342.html": "2026-12-07",
   "articulos/jst-3344.html": "2026-12-12",
@@ -21,8 +23,12 @@
   "articulos/ntsb-WPR27FA034.html": "2026-11-22",
   "articulos/ntsb-WPR27FA039.html": "2026-12-08",
   "ce-25a-primer-vuelo-tripulado.html": "2026-11-17",
+  "cessna172-lincoln-2026.html": "2026-12-18",
+  "challenger-300-san-fernando-lvgok.html": "2026-12-18",
   "cirrus-sr22-misuri.html": "2026-11-16",
+  "colision-jfk-elal-endeavor.html": "2026-12-18",
   "delta-connection-4819-toronto.html": "2026-11-16",
+  "diamond-da42-langkawi-2026.html": "2026-12-18",
   "falla-comunicaciones-faa.html": "2026-11-16",
   "informe-01.html": "2026-11-16",
   "informe-02.html": "2026-11-16",
@@ -32,5 +38,9 @@
   "informe-06.html": "2026-11-16",
   "informe-07.html": "2026-11-16",
   "informe-08.html": "2026-11-16",
-  "learjet60.html": "2026-12-17"
+  "kingair-b200-wonganoo.html": "2026-12-18",
+  "lancair-ivp-newnan-2026.html": "2026-12-18",
+  "learjet60.html": "2026-12-17",
+  "md11-fedex-miami-dca27la054.html": "2026-12-18",
+  "piper-seneca-zlotniki-2026.html": "2026-12-18"
 }
