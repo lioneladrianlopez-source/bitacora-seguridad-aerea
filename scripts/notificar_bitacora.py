@@ -192,6 +192,9 @@ def make_payload(app_id, key, entry, previous):
     return {'app_id':app_id,'target_channel':'push','isAnyWeb':True,'filters':filters,
             'headings':{'en':'Bitácora de Seguridad Aérea','es':'Bitácora de Seguridad Aérea'},
             'contents':{'en':entry['label']+' · '+entry['title'][:180], 'es':entry['label']+' · '+entry['title'][:180]},
+            'chrome_web_icon':urljoin(BASE,'assets/notificacion-avion.png'),
+            'chrome_web_badge':urljoin(BASE,'assets/notificacion-avion-badge.png'),
+            'firefox_icon':urljoin(BASE,'assets/notificacion-avion.png'),
             'url':urljoin(BASE,entry['path']), 'idempotency_key':notification_id}
 
 

@@ -40,6 +40,9 @@ jobs:
               "include_subscription_ids": [target],
               "headings": {"en": "Bitácora de Seguridad Aérea"},
               "contents": {"en": "¡Prueba de notificación! Si recibiste este aviso, el sistema de alertas está funcionando."},
+              "chrome_web_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
+              "chrome_web_badge": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion-badge.png",
+              "firefox_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
               "url": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/",
               "idempotency_key": str(uuid.uuid5(uuid.NAMESPACE_URL, "bitacora-test-" + os.environ["GITHUB_RUN_ID"])),
           }
