@@ -12,28 +12,9 @@
   // El permiso del navegador no sustituye el registro real del dispositivo.
   const subscription = () => sdk?.User.PushSubscription;
   const registered = () => Boolean(subscription()?.optedIn && subscription()?.id && subscription()?.token);
-  const detail = document.createElement('div');
-  detail.hidden = true;
-  detail.style.marginTop = '0.6rem';
-  const detailLabel = document.createElement('label');
-  detailLabel.textContent = 'Código de este dispositivo (para una prueba): ';
-  const detailId = document.createElement('input');
-  detailId.type = 'text';
-  detailId.readOnly = true;
-  detailId.setAttribute('aria-label','Código de este dispositivo');
-  detailId.style.maxWidth = '100%';
-  detailId.style.width = '24em';
-  detailLabel.append(detailId);
-  const copy = document.createElement('button');
-  copy.type = 'button';
-  copy.textContent = 'Copiar código';
-  copy.style.marginInlineStart = '0.4rem';
-  detail.append(detailLabel,copy);
-  status.after(detail);
-  copy.addEventListener('click',async()=>{
-    try {await navigator.clipboard.writeText(detailId.value);copy.textContent='Copiado';}
-    catch {detailId.focus();detailId.select();copy.textContent='Seleccionado';}
-  });
+  // Mostrar solamente las acciones disponibles para el estado actual.
+  guardar.hidden = true;
+  desactivar.hidden = true;
 
   const selected = k => boxes.find(b => b.name === k).checked;
   const set = (k, value) => { boxes.find(b => b.name === k).checked = value; };
@@ -56,8 +37,9 @@
   }
   function refresh(message) {
     const subscribed = registered();
-    detail.hidden = !subscribed;
-    detailId.value = subscribed ? subscription().id : '';
+    activar.hidden = subscribed;
+    guardar.hidden = !subscribed;
+    desactivar.hidden = !subscribed;
     activar.disabled = !sdk || busy || subscribed || Notification.permission === 'denied';
     desactivar.disabled = !sdk || busy || !subscribed;
     guardar.disabled = !sdk || busy || !subscribed;
