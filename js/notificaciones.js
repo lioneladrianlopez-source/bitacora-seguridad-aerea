@@ -9,6 +9,32 @@
   const boxes = [...panel.querySelectorAll('input[type=checkbox]')];
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let sdk, loading = false, busy = false;
+  // El permiso del navegador no sustituye el registro real del dispositivo.
+  const subscription = () => sdk?.User.PushSubscription;
+  const registered = () => Boolean(subscription()?.optedIn && subscription()?.id && subscription()?.token);
+  const detail = document.createElement('div');
+  detail.hidden = true;
+  detail.style.marginTop = '0.6rem';
+  const detailLabel = document.createElement('label');
+  detailLabel.textContent = 'Código de este dispositivo (para una prueba): ';
+  const detailId = document.createElement('input');
+  detailId.type = 'text';
+  detailId.readOnly = true;
+  detailId.setAttribute('aria-label','Código de este dispositivo');
+  detailId.style.maxWidth = '100%';
+  detailId.style.width = '24em';
+  detailLabel.append(detailId);
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.textContent = 'Copiar código';
+  copy.style.marginInlineStart = '0.4rem';
+  detail.append(detailLabel,copy);
+  status.after(detail);
+  copy.addEventListener('click',async()=>{
+    try {await navigator.clipboard.writeText(detailId.value);copy.textContent='Copiado';}
+    catch {detailId.focus();detailId.select();copy.textContent='Seleccionado';}
+  });
+
   const selected = k => boxes.find(b => b.name === k).checked;
   const set = (k, value) => { boxes.find(b => b.name === k).checked = value; };
   const pair = (a,b,x,y) => selected(a) ? (selected(b) ? 'ambas' : x) : (selected(b) ? y : 'ninguna');
@@ -29,13 +55,17 @@
     if(data.otros) for(const k of ['novedades','efemerides']) set(k,[k,'ambas'].includes(data.otros));
   }
   function refresh(message) {
-    const subscribed = Boolean(sdk?.User.PushSubscription.optedIn);
+    const subscribed = registered();
+    detail.hidden = !subscribed;
+    detailId.value = subscribed ? subscription().id : '';
     activar.disabled = !sdk || busy || subscribed || Notification.permission === 'denied';
     desactivar.disabled = !sdk || busy || !subscribed;
     guardar.disabled = !sdk || busy || !subscribed;
     if(message) status.textContent = message;
     else if(Notification.permission === 'denied') status.textContent = 'Permiso bloqueado. Habilitá las notificaciones en los ajustes del navegador o del celular.';
-    else status.textContent = subscribed ? 'Notificaciones activadas en este dispositivo.' : 'Elegí las categorías y activá los avisos.';
+    else if(subscribed) status.textContent = 'Notificaciones activadas en este dispositivo.';
+    else if(Notification.permission === 'granted') status.textContent = 'Permiso habilitado. Falta completar el registro del dispositivo: tocá Activar avisos.';
+    else status.textContent = 'Elegí las categorías y activá los avisos.';
   }
   async function start() {
     if (loading || sdk) return;
@@ -62,10 +92,10 @@
         const timer = setTimeout(() => reject(new Error('tiempo de espera')),20000);
         window.OneSignalDeferred.push(async OneSignal => {
           try {
-            await OneSignal.init({appId:config.appId, safari_web_id:'web.onesignal.auto.67c39979-7446-4274-a748-fcdf2406257a', serviceWorkerPath:'js/OneSignalSDKWorker.js',serviceWorkerParam:{scope:new URL('./js/',location.href).pathname},notifyButton:{enable:false},welcomeNotification:{disable:true},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});
+            await OneSignal.init({appId:config.appId, safari_web_id:'web.onesignal.auto.67c39979-7446-4274-a748-fcdf2406257a', serviceWorkerPath:new URL('./js/OneSignalSDKWorker.js',location.href).pathname,serviceWorkerParam:{scope:new URL('./js/',location.href).pathname},notifyButton:{enable:false},welcomeNotification:{disable:true},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}});
             sdk = OneSignal;
-            restore(await sdk.User.getTags());
             sdk.User.PushSubscription.addEventListener('change', () => { if (!busy) refresh(); });
+            try {restore(await sdk.User.getTags());} catch (error) {console.warn('Bitácora: no se recuperaron preferencias',error);}
             clearTimeout(timer); resolve();
           } catch(error) { clearTimeout(timer); sdk=undefined; reject(error); }
         });
@@ -83,8 +113,9 @@
     busy=true;refresh('Esperando autorización del dispositivo…');
     try {
       await sdk.User.PushSubscription.optIn();
-      for(let i=0;i<40 && Notification.permission==='granted' && !sdk.User.PushSubscription.optedIn;i++) await new Promise(r=>setTimeout(r,250));
-      if(sdk.User.PushSubscription.optedIn) { await sdk.User.addTags(tags()); refresh('Notificaciones activadas.'); }
+      for(let i=0;i<60 && Notification.permission==='granted' && !registered();i++) await new Promise(r=>setTimeout(r,500));
+      if(registered()) { await sdk.User.addTags(tags()); refresh('Notificaciones activadas.'); }
+      else if(Notification.permission==='granted') refresh('Permiso habilitado, pero OneSignal aún no confirmó el registro. Volvé a cargar y probá otra vez.');
       else refresh('No se autorizó la suscripción. Revisá los permisos del dispositivo.');
     } catch { refresh('No se pudo activar la suscripción. Revisá la conexión y los permisos.'); }
     finally {busy=false;refresh(status.textContent);}
