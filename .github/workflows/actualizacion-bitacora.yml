@@ -109,10 +109,13 @@ jobs:
       - name: Preparar publicación
         uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _site
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: Enviar avisos de nuevas publicaciones
         env:
           ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
