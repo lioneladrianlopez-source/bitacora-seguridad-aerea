@@ -9,6 +9,10 @@ on:
     paths:
       - '**.html'
       - 'assets/**'
+      - 'js/**'
+      - 'sw.js'
+      - '*.webmanifest'
+      - 'scripts/notificar_bitacora.py'
       - 'FIX_TO_FIX_Navigation_Trainer_v1.7/**'
       - 'scripts/actualizar_bitacora.py'
       - '.github/workflows/actualizacion-bitacora.yml'
@@ -79,10 +83,12 @@ jobs:
           git commit -m "Actualizar publicaciones y archivo de la Bitácora"
           git push origin HEAD:main
       - name: Preparar archivos públicos
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID }}
         shell: python
         run: |
           from pathlib import Path
-          import shutil
+          import shutil, os, json
           raiz = Path(".")
           salida = raiz / "_site"
           salida.mkdir(exist_ok=True)
@@ -96,6 +102,7 @@ jobs:
                   shutil.copytree(origen, salida / nombre, dirs_exist_ok=True)
           if not (salida / "index.html").is_file():
               raise SystemExit("Falta index.html; se cancela la publicación.")
+          (salida / "notificaciones-config.json").write_text(json.dumps({"appId": os.environ.get("ONESIGNAL_APP_ID", "")}), encoding="utf-8")
           (salida / ".nojekyll").touch()
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
@@ -106,3 +113,16 @@ jobs:
       - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Enviar avisos de nuevas publicaciones
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: python scripts/notificar_bitacora.py --site _site --send
+      - name: Guardar estado de avisos
+        run: |
+          if [ ! -f estado/notificaciones.json ]; then exit 0; fi
+          git add estado/notificaciones.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Registrar publicaciones notificadas"
+          git pull --rebase origin main
+          git push origin HEAD:main
