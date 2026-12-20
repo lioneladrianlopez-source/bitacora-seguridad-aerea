@@ -1,0 +1,43 @@
+name: Diagnostico entrega de prueba
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/diagnostico-entrega-temporal-20261220.yml']
+permissions: {}
+jobs:
+  diagnosticar:
+    if: github.event.head_commit.message == 'Consultar métricas del último mensaje de prueba sin reenviar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Consultar exclusivamente métricas agregadas del aviso de prueba
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        shell: python
+        run: |
+          import json, os
+          from urllib.request import Request, urlopen
+          from urllib.parse import urlencode, quote
+          from urllib.error import HTTPError, URLError
+          aid = os.environ["ONESIGNAL_APP_ID"]
+          key = os.environ["ONESIGNAL_API_KEY"]
+          def get(path, params):
+              req = Request("https://api.onesignal.com/" + path + "?" + urlencode(params), headers={"Authorization": "Key " + key, "Accept": "application/json"}, method="GET")
+              try:
+                  with urlopen(req, timeout=20) as resp:
+                      return json.load(resp)
+              except HTTPError as exc:
+                  raise SystemExit("Diagnóstico HTTP " + str(exc.code)) from None
+              except (URLError, ValueError, TimeoutError):
+                  raise SystemExit("Diagnóstico sin respuesta válida") from None
+          data = get("notifications", {"app_id": aid, "limit": 20, "offset": 0})
+          matches = [x for x in data.get("notifications", []) if "Mensaje de prueba" in (x.get("headings") or {}).values() and "Bitácora de Seguridad Aérea: estamos verificando el funcionamiento de los avisos." in (x.get("contents") or {}).values()]
+          print("Diagnóstico coincidencias:", len(matches))
+          if not matches:
+              raise SystemExit("No se encontró el mensaje de prueba exacto.")
+          recent = max(matches, key=lambda x: x.get("queued_at") or 0)
+          detail = get("notifications/" + quote(recent["id"], safe=""), {"app_id": aid})
+          keys = ("successful", "failed", "errored", "remaining", "received", "converted", "completed_at", "send_after", "queued_at", "canceled")
+          print("Diagnóstico métricas:", json.dumps({k: detail.get(k) for k in keys}, ensure_ascii=False))
+          print("Diagnóstico canales:", json.dumps({k: {m: v.get(m) for m in ("successful", "failed", "errored", "remaining", "received", "converted")} for k,v in (detail.get("platform_delivery_stats") or {}).items() if isinstance(v, dict)}, ensure_ascii=False))
