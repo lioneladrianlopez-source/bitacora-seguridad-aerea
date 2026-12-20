@@ -1,0 +1,68 @@
+name: Prueba colectiva de notificaciones
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prueba-colectiva-temporal-20261219.yml']
+
+permissions: {}
+
+concurrency:
+  group: prueba-individual-push
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    if: github.event.head_commit.message == 'Enviar prueba colectiva de avisos web autorizada 20261219'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Enviar una sola prueba a suscriptores web activos
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        shell: python
+        run: |
+          import json, os, uuid
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          app_id = os.environ.get("ONESIGNAL_APP_ID", "")
+          api_key = os.environ.get("ONESIGNAL_API_KEY", "")
+          if not api_key:
+              raise SystemExit("Falta la clave privada de OneSignal.")
+          try:
+              uuid.UUID(app_id)
+          except ValueError:
+              raise SystemExit("Identificador no válido; no se envió nada.")
+          payload = {
+              "app_id": app_id,
+              "target_channel": "push",
+              "included_segments": ["Subscribed Users"],
+              "isAnyWeb": True,
+              "headings": {"en": "Bitácora de Seguridad Aérea"},
+              "contents": {"en": "Prueba del sistema de notificaciones de la Bitácora de Seguridad Aérea.", "es": "Prueba del sistema de notificaciones de la Bitácora de Seguridad Aérea."},
+              "chrome_web_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
+              "chrome_web_badge": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion-badge.png",
+              "firefox_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
+              "url": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/",
+              "idempotency_key": str(uuid.uuid5(uuid.NAMESPACE_URL, "bitacora-prueba-colectiva-web-20261219")),
+          }
+          request = Request("https://api.onesignal.com/notifications?c=push",
+                            data=json.dumps(payload).encode(),
+                            headers={"Authorization": "Key " + api_key,
+                                     "Content-Type": "application/json",
+                                     "Accept": "application/json"})
+          try:
+              with urlopen(request, timeout=25) as response:
+                  data = json.load(response)
+          except HTTPError as error:
+              raise SystemExit(f"OneSignal respondió HTTP {error.code}; envío no confirmado.") from None
+          except (URLError, TimeoutError, ValueError):
+              raise SystemExit("No se recibió una respuesta válida de OneSignal.") from None
+          if not data.get("id"):
+              raise SystemExit("OneSignal no creó el aviso: no hay destinatarios válidos o hubo un error.")
+          if data.get("errors"):
+              raise SystemExit("OneSignal devolvió errores al procesar el envío colectivo.")
+          print("OneSignal aceptó una única prueba colectiva a suscriptores web activos.")
+          if isinstance(data.get("recipients"), int):
+              print("Destinatarios informados:", data["recipients"])
