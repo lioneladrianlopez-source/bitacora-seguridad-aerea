@@ -1,4 +1,4 @@
-name: Prueba colectiva de notificaciones
+name: Prueba colectiva todos los suscriptores
 
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   probar:
-    if: github.event.head_commit.message == 'Enviar prueba colectiva de avisos web autorizada 20261219'
+    if: github.event.head_commit.message == 'Reintentar prueba colectiva por destino general All autorizado 20261219'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -37,15 +37,14 @@ jobs:
           payload = {
               "app_id": app_id,
               "target_channel": "push",
-              "included_segments": ["Subscribed Users"],
-              "isAnyWeb": True,
+              "included_segments": ["All"],
               "headings": {"en": "Bitácora de Seguridad Aérea"},
               "contents": {"en": "Prueba del sistema de notificaciones de la Bitácora de Seguridad Aérea.", "es": "Prueba del sistema de notificaciones de la Bitácora de Seguridad Aérea."},
               "chrome_web_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
               "chrome_web_badge": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion-badge.png",
               "firefox_icon": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/assets/notificacion-avion.png",
               "url": "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/",
-              "idempotency_key": str(uuid.uuid5(uuid.NAMESPACE_URL, "bitacora-prueba-colectiva-web-20261219")),
+              "idempotency_key": str(uuid.uuid5(uuid.NAMESPACE_URL, "bitacora-prueba-colectiva-general-all-20261219")),
           }
           request = Request("https://api.onesignal.com/notifications?c=push",
                             data=json.dumps(payload).encode(),
