@@ -11,6 +11,40 @@
     if (clase) nodo.className = clase;
     return nodo;
   };
+  // La lista se actualiza antes del despliegue; los enlaces son a fuentes oficiales o al directorio.
+  const listaNovedades = document.getElementById("lista-novedades");
+  const estadoNovedades = document.getElementById("estado-novedades");
+  const fuentes = document.getElementById("fuentes-novedades");
+  const detallesFuentes = document.getElementById("fuentes-monitoreadas");
+  const nombresTemas = {"sitios-normativa":"Normativa ANAC y RAAC","sitios-ais":"Información aeronáutica","sitios-seguridad":"Seguridad operacional","sitios-formacion":"Formación y documentación","sitios-nuevos":"Nuevo sitio"};
+  if (listaNovedades) fetch("data/novedades-sitios.json", {cache:"no-cache"}).then(res => {
+    if (!res.ok) throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(datos => {
+    for (const item of datos.novedades || []) {
+      if (!nombresTemas[item.categoria] || !/^[a-f0-9]{24}$/.test(item.id)) continue;
+      const url = new URL(item.url, document.baseURI);
+      if (url.protocol !== "https:" && url.origin !== location.origin) continue;
+      const card = el("article","","card recurso");
+      card.id = "novedad-"+item.id;
+      const fecha = item.fecha ? item.fecha.split("-").reverse().join("/") : "";
+      card.append(el("span",nombresTemas[item.categoria]+" · "+item.fuente,"tag"),el("h3",item.titulo),
+        el("p","Detectado: "+fecha,"muted"));
+      const link = el("a","Consultar fuente ↗","enlace");
+      link.href = url.href; link.target = "_blank"; link.rel = "noopener noreferrer";
+      card.append(link); listaNovedades.append(card);
+    }
+    const estados = Object.values(datos.fuentes || {});
+    for(const fuente of estados) {
+      const item=el("li",fuente.nombre+": "+fuente.estado+(fuente.fecha ? " ("+fuente.fecha.split("-").reverse().join("/")+")" : ""));
+      fuentes.append(item);
+    }
+    detallesFuentes.hidden = estados.length === 0;
+    const fallos = estados.some(f => f.estado !== "Revisada" && f.estado !== "Línea de base registrada");
+    estadoNovedades.textContent = listaNovedades.children.length ? "Últimas novedades detectadas." : "Todavía no hay novedades detectadas desde el inicio del seguimiento.";
+    if(fallos) estadoNovedades.textContent += " Algunas fuentes aún están pendientes o no pudieron comprobarse.";
+    if(location.hash.startsWith("#novedad-")) document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"});
+  }).catch(() => { estadoNovedades.textContent = "Por el momento no se pudo consultar la lista de novedades."; });
   fetch("data/sitios-interes.json", {cache:"no-cache"}).then(res => {
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
