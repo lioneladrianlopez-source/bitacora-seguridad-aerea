@@ -84,8 +84,21 @@ def clean(s):
     return ' '.join(s.split())
 
 
+# Debe coincidir con temasOtros en js/notificaciones.js. Las combinaciones
+# v2 usan una sola etiqueta y conservan destinatarios con valores históricos.
+OTHER_TOPICS = ('novedades','efemerides','sitios-normativa','sitios-ais','sitios-seguridad','sitios-formacion','sitios-nuevos')
+
+
+def other_filters(topic):
+    bit = 1 << OTHER_TOPICS.index(topic)
+    filters = [('otros', f'v2-{mask}') for mask in range(4, 1 << len(OTHER_TOPICS)) if mask & bit]
+    if topic in ('novedades','efemerides'):
+        filters += [('otros',topic),('otros','ambas')]
+    return filters
+
+
 def pair_filter(key, value):
-    return [(key,value),(key,'ambas')]
+    return other_filters(value) if key == 'otros' else [(key,value),(key,'ambas')]
 
 
 def editorial_filters(card):
@@ -165,6 +178,18 @@ def catalog(site, today):
             rules = sorted(set(rules))
             if rules:
                 entries[path] = {'title':record['titulo'], 'path':path,'fingerprint':fingerprint,'filters':rules,'label':source.upper()+' · Publicación oficial'}
+    # Novedades del directorio: sólo eventos posteriores a una línea de base.
+    # No se usa una categoría genérica de Novedades ni se envía a lectores no optados.
+    novedades = site/'data'/'novedades-sitios.json'
+    if novedades.is_file():
+        for item in read_json(novedades).get('novedades', []):
+            item_id, topic = item.get('id',''), item.get('categoria','')
+            if not re.fullmatch(r'[a-f0-9]{24}', item_id) or topic not in OTHER_TOPICS[2:]:
+                continue
+            key = 'sitio:'+item_id
+            entries[key] = {'title':clean(str(item['titulo'])), 'path':'sitios-de-interes.html#novedad-'+item_id,
+                            'fingerprint':digest(key), 'filters':other_filters(topic),
+                            'label':'Sitios de interés · '+str(item.get('fuente','Actualización'))}
     # Aniversario y estreno simultáneos: avisar una sola vez.
     for key, entry in list(entries.items()):
         if ':efemeride:' in key and entry['path'] in entries:
@@ -183,10 +208,12 @@ def pending(entries, state):
 
 def make_payload(app_id, key, entry, previous):
     filters = []
-    for name,value in entry['filters']:
+    for name,value in dict.fromkeys(entry['filters']):
         if filters:
             filters.append({'operator':'OR'})
         filters.append({'field':'tag','key':name,'relation':'=','value':value})
+    if len(filters) > 200:
+        raise ValueError('Se excedió el máximo de filtros OneSignal')
     # UUID determinista por transición para reintentos seguros tras errores de red.
     notification_id = str(uuid.uuid5(uuid.NAMESPACE_URL, '\n'.join([app_id,key,previous or '',entry['fingerprint']])))
     return {'app_id':app_id,'target_channel':'push','isAnyWeb':True,'filters':filters,
