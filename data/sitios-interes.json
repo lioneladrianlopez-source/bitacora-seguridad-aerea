@@ -1,0 +1,230 @@
+[
+  {
+    "id": "organismos-nacionales",
+    "titulo": "Organismos nacionales",
+    "sitios": [
+      {
+        "nombre": "ANAC",
+        "descripcion": "Administración Nacional de Aviación Civil: trámites, licencias, fiscalización y aviación general.",
+        "url": "https://www.argentina.gob.ar/anac",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "JST",
+        "descripcion": "Investigaciones y recomendaciones de seguridad operacional en aviación.",
+        "url": "https://www.argentina.gob.ar/jst/aviacion",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "EANA",
+        "descripcion": "Información sobre servicios de navegación aérea en Argentina.",
+        "url": "https://eana.com.ar/index.php/servicios",
+        "tipo": "Oficial"
+      }
+    ]
+  },
+  {
+    "id": "organismos-internacionales",
+    "titulo": "Organismos internacionales",
+    "sitios": [
+      {
+        "nombre": "OACI / ICAO",
+        "descripcion": "Organización de Aviación Civil Internacional.",
+        "url": "https://www.icao.int/",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "NTSB · Estados Unidos",
+        "descripcion": "Investigaciones de accidentes, expedientes y recomendaciones de seguridad.",
+        "url": "https://www.ntsb.gov/",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "BEA · Francia",
+        "descripcion": "Investigaciones de seguridad de la aviación civil.",
+        "url": "https://bea.aero/",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "AAIB · Reino Unido",
+        "descripcion": "Investigaciones e informes de accidentes e incidentes.",
+        "url": "https://www.gov.uk/government/organisations/air-accidents-investigation-branch",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "ATSB · Australia",
+        "descripcion": "Investigaciones de seguridad del transporte, incluida la aviación.",
+        "url": "https://www.atsb.gov.au/",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "TSB · Canadá",
+        "descripcion": "Investigaciones aeronáuticas y recomendaciones.",
+        "url": "https://www.tsb.gc.ca/eng/aviation/index.html",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "FAA · Estados Unidos",
+        "descripcion": "Autoridad federal de aviación civil estadounidense.",
+        "url": "https://www.faa.gov/",
+        "tipo": "Oficial"
+      }
+    ]
+  },
+  {
+    "id": "meteorologia",
+    "titulo": "Meteorología aeronáutica",
+    "sitios": [
+      {
+        "nombre": "SMN · Argentina",
+        "descripcion": "Pronósticos, alertas e información meteorológica nacional.",
+        "url": "https://www.argentina.gob.ar/smn",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "Meteorología EANA",
+        "descripcion": "Información institucional sobre el servicio meteorológico aeronáutico.",
+        "url": "https://eana.com.ar/index.php/servicios",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "Aviation Weather Center",
+        "descripcion": "METAR, TAF y productos de meteorología aeronáutica.",
+        "url": "https://aviationweather.gov/",
+        "tipo": "Oficial · EE. UU."
+      },
+      {
+        "nombre": "Windy",
+        "descripcion": "Visualización de viento, precipitación y modelos meteorológicos.",
+        "url": "https://www.windy.com/",
+        "tipo": "Complementario"
+      }
+    ]
+  },
+  {
+    "id": "cartografia",
+    "titulo": "Cartografía y navegación",
+    "sitios": [
+      {
+        "nombre": "AIS Argentina · AIP, NOTAM y MADHEL",
+        "descripcion": "Portal de información aeronáutica oficial: publicaciones, avisos y manual de aeródromos y helipuertos.",
+        "url": "https://ais.anac.gob.ar/",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "AIP Argentina",
+        "descripcion": "Publicación de Información Aeronáutica, enmiendas, suplementos y cartas.",
+        "url": "https://ais.anac.gob.ar/aip",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "OpenAIP",
+        "descripcion": "Mapa de información aeronáutica de cobertura internacional.",
+        "url": "https://www.openaip.net/",
+        "tipo": "Complementario"
+      }
+    ]
+  },
+  {
+    "id": "normativa",
+    "titulo": "Normativa aeronáutica",
+    "sitios": [
+      {
+        "nombre": "RAAC",
+        "descripcion": "Regulaciones Argentinas de Aviación Civil.",
+        "url": "https://www.argentina.gob.ar/anac/regulaciones-argentinas-de-aviacion-civil-raac",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "Archivo Central Reglamentario",
+        "descripcion": "Consulta de documentación normativa de ANAC.",
+        "url": "https://www.argentina.gob.ar/anac/normativa",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "Código Aeronáutico",
+        "descripcion": "Ley 17.285: texto actualizado publicado por Argentina.gob.ar.",
+        "url": "https://www.argentina.gob.ar/normativa/nacional/ley-17285-24963/actualizacion",
+        "tipo": "Oficial"
+      }
+    ]
+  },
+  {
+    "id": "formacion",
+    "titulo": "Formación y herramientas didácticas",
+    "sitios": [
+      {
+        "nombre": "FIX TO FIX",
+        "descripcion": "Entrenador de navegación aérea de la Bitácora, para alumnos e instructores.",
+        "url": "FIX_TO_FIX_Navigation_Trainer_v1.7/index.html",
+        "tipo": "Herramienta propia"
+      },
+      {
+        "nombre": "Manuales FAA",
+        "descripcion": "Manuales de vuelo, meteorología, instrucción y conocimientos aeronáuticos.",
+        "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation",
+        "tipo": "Oficial · EE. UU."
+      }
+    ]
+  },
+  {
+    "id": "asociaciones",
+    "titulo": "Asociaciones y entidades",
+    "sitios": [
+      {
+        "nombre": "FADA · Federación Argentina de Aeroclubes",
+        "descripcion": "Información institucional y directorio de aeroclubes argentinos.",
+        "url": "https://fada.org.ar/web/aeroclubes/",
+        "tipo": "Asociación"
+      },
+      {
+        "nombre": "FAI",
+        "descripcion": "Federación Aeronáutica Internacional: deportes aéreos y récords.",
+        "url": "https://www.fai.org/",
+        "tipo": "Asociación"
+      },
+      {
+        "nombre": "AOPA",
+        "descripcion": "Asociación de propietarios y pilotos de aeronaves en Estados Unidos.",
+        "url": "https://www.aopa.org/",
+        "tipo": "Asociación"
+      },
+      {
+        "nombre": "Flight Safety Foundation",
+        "descripcion": "Recursos e iniciativas para la seguridad de vuelo.",
+        "url": "https://flightsafety.org/",
+        "tipo": "Organización independiente"
+      }
+    ]
+  },
+  {
+    "id": "biblioteca",
+    "titulo": "Biblioteca técnica y seguridad operacional",
+    "sitios": [
+      {
+        "nombre": "SKYbrary",
+        "descripcion": "Biblioteca de conocimientos sobre seguridad operacional aeronáutica.",
+        "url": "https://www.eurocontrol.int/portal/skybrary",
+        "tipo": "Biblioteca técnica"
+      },
+      {
+        "nombre": "NASA ASRS",
+        "descripcion": "Sistema estadounidense de reportes de seguridad aeronáutica.",
+        "url": "https://asrs.arc.nasa.gov/",
+        "tipo": "Oficial · EE. UU."
+      },
+      {
+        "nombre": "Biblioteca ANAC",
+        "descripcion": "Documentación técnica y normativa de aeronavegabilidad.",
+        "url": "https://www.argentina.gob.ar/anac/aeronaves/biblioteca",
+        "tipo": "Oficial"
+      },
+      {
+        "nombre": "PNSO · ANAC",
+        "descripcion": "Programa de notificación de eventos y deficiencias de seguridad operacional.",
+        "url": "https://www.argentina.gob.ar/anac/seguridad-operacional/programa-de-notificacion-de-eventos-de-seg-operacional-pnso",
+        "tipo": "Oficial"
+      }
+    ]
+  }
+]
