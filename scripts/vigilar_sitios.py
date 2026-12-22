@@ -1,0 +1,339 @@
+"""Seguimiento conservador de documentos y altas del directorio.
+
+No interpreta ni declara vigencia de normas. Sólo detecta nuevos identificadores
+o publicaciones enlazadas en índices oficiales. Primera lectura = línea de base.
+"""
+import argparse
+import hashlib
+import json
+import re
+import unicodedata
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+BASE = "https://lioneladrianlopez-source.github.io/bitacora-seguridad-aerea/"
+STATE = Path("estado/sitios-interes.json")
+FEED = Path("data/novedades-sitios.json")
+DIRECTORY = Path("data/sitios-interes.json")
+SOURCES = [
+    ("raac", "ANAC · Resoluciones RAAC", "sitios-normativa", "normas", "https://www.argentina.gob.ar/anac/resoluciones-disposiciones-y-otras-normas-aeronauticas/raac", None),
+    ("normas-seguridad", "ANAC · Normativa de seguridad operacional", "sitios-normativa", "normas", "https://www.argentina.gob.ar/resoluciones-disposiciones-y-otras-normas-aeronauticas/seguridad-operacional", None),
+    ("normas-navegacion", "ANAC · Normativa de navegación aérea", "sitios-normativa", "normas", "https://www.argentina.gob.ar/anac/navegacion-aerea-0", None),
+    ("jst-alertas", "JST · Alertas de seguridad operacional", "sitios-seguridad", "pdf", "https://www.argentina.gob.ar/jst/aviacion/productos-de-seguridad/alertas", None),
+    ("faa-manuales", "FAA · Manuales de aviación", "sitios-formacion", "manuales", "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation", None),
+    ("ais-amdt", "AIS · Enmiendas AIP", "sitios-ais", "ais", "https://ais.anac.gob.ar/amdt", None),
+    ("ais-sup-a", "AIS · Suplementos AIP serie A", "sitios-ais", "ais", "https://ais.anac.gob.ar/sup", "Serie A"),
+    ("ais-sup-b", "AIS · Suplementos nacionales serie B (MADHEL)", "sitios-ais", "ais", "https://ais.anac.gob.ar/sup", "Serie B"),
+    ("ais-aic-a", "AIS · Circulares AIC serie A", "sitios-ais", "ais", "https://ais.anac.gob.ar/aic", "Serie A"),
+    ("ais-aic-b", "AIS · Circulares AIC serie B", "sitios-ais", "ais", "https://ais.anac.gob.ar/aic", "Serie B"),
+]
+DIR_SOURCE = ("directorio", "Bitácora · Directorio", "sitios-nuevos", "directorio", BASE, None)
+NORM = re.compile(r"\b(resolucion|disposicion|decreto)\s*([a-z\s.-]*?)\s*(?:n[°ºo.]?\s*)?(\d{1,6})(?:\s*[-–]e)?\s*/\s*(20\d{2})\b", re.I)
+FAA = re.compile(r"\bFAA[-–][A-Z][A-Z0-9-]*(?:\d|\d[A-Z])\b", re.I)
+SERIAL = re.compile(r"(?<!\d)\d{1,4}\s*[/_-]\s*(?:20)?\d{2}(?!\d)")
+FILE = re.compile(r"\.(?:pdf|zip)(?:$|[?#])|/(?:download|downloads|descarga|documentos|archivos)/", re.I)
+
+
+def clean(s):
+    return " ".join(str(s or "").split())
+
+
+def norm(s):
+    return "".join(c for c in unicodedata.normalize("NFD", clean(s).casefold()) if not unicodedata.combining(c))
+
+
+def ident(key):
+    return hashlib.sha256(key.encode()).hexdigest()[:24]
+
+
+def canonical(url, base):
+    result = urlsplit(urljoin(base, url))
+    if result.scheme != "https" or not result.hostname or result.username or result.password:
+        return ""
+    return urlunsplit((result.scheme, result.netloc.lower(), result.path or "/", result.query, ""))
+
+
+class Listing(HTMLParser):
+    """Lee filas y enlaces, ignorando estilos, imágenes y cambios de maquetación."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows, self.links = [], []
+        self.row = self.cell = self.anchor = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "tr":
+            self.row = []
+        if tag in ("td", "th") and self.row is not None:
+            self.cell = {"text": [], "links": []}
+        if tag == "a":
+            self.anchor = {"url": attrs.get("href", ""), "text": []}
+        if tag == "br" and self.cell is not None:
+            self.cell["text"].append(" ")
+
+    def handle_data(self, text):
+        if self.cell is not None:
+            self.cell["text"].append(text)
+        if self.anchor is not None:
+            self.anchor["text"].append(text)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.anchor is not None:
+            link = (clean(" ".join(self.anchor["text"])), self.anchor["url"])
+            self.links.append(link)
+            if self.cell is not None:
+                self.cell["links"].append(link)
+            self.anchor = None
+        if tag in ("td", "th") and self.cell is not None and self.row is not None:
+            self.row.append((clean(" ".join(self.cell["text"])), self.cell["links"]))
+            self.cell = None
+        if tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = self.cell = None
+
+
+def official(url):
+    host = urlsplit(url).hostname or ""
+    return host.endswith((".gob.ar", ".gov.ar", ".faa.gov")) or host == "faa.gov"
+
+
+def collect(source, html):
+    sid, name, category, kind, base, variant = source
+    parser = Listing()
+    parser.feed(html)
+    output = {}
+
+    def add(key, title, link):
+        url = canonical(link, base)
+        if not url or not official(url) or not clean(title):
+            return
+        key = category + ":" + key
+        output[ident(key)] = {"id": ident(key), "categoria": category, "fuente": name,
+            "titulo": clean(title)[:250], "url": url}
+
+    if kind == "normas":
+        for row in parser.rows:
+            if not row:
+                continue
+            # Algunos índices tienen una celda vacía antes de la identificación.
+            cells = [(txt, links) for txt, links in row if txt]
+            if not cells:
+                continue
+            title, links = cells[0]
+            match = NORM.search(norm(title))
+            if not match:
+                continue
+            typ, issuer, number, year = match.groups()
+            issuer = re.sub(r"[^a-z]", "", issuer) or "anac"
+            issuer = issuer.removesuffix("n") or "anac"
+            if "anac" in issuer or "administracionnacionaldeaviacioncivil" in issuer:
+                issuer = "anac"
+            subject = cells[1][0] if len(cells) > 1 else ""
+            link = next((href for _, href in links if official(canonical(href, base))), base)
+            add(f"{typ}:{issuer}:{int(number)}/{year}", title + (" — " + subject if subject else ""), link)
+    elif kind == "pdf":
+        for title, href in parser.links:
+            url = canonical(href, base)
+            if url and official(url) and FILE.search(url) and len(title) >= 4:
+                add(url, title, url)
+    elif kind == "manuales":
+        previous = ""
+        for row in parser.rows:
+            if len(row) < 2:
+                continue
+            first, links0 = row[0]
+            title, links = row[1]
+            match = FAA.search(first)
+            edition = row[2][0] if len(row) > 2 else ""
+            if match:
+                previous = match.group().upper()
+            elif first or not previous or not re.match(r"(addendum|errata|change|supplement)", norm(title)):
+                continue
+            else:
+                title = previous + " — " + title
+            if links:
+                link = links[0][1]
+                add(previous + ":" + norm(title) + ":" + norm(edition), title + (" · " + edition if edition else ""), link)
+    elif kind == "ais":
+        # Las páginas AIS son dinámicas: sólo cuentan documentos realmente
+        # renderizados con un enlace identificable, nunca pestañas ni menú.
+        for row in parser.rows:
+            text = clean(" ".join(cell[0] for cell in row))
+            if not text or not SERIAL.search(text):
+                continue
+            for _, links in row:
+                for title, href in links:
+                    url = canonical(href, base)
+                    if url and FILE.search(url):
+                        add(url, text, url)
+        for title, href in parser.links:
+            url = canonical(href, base)
+            if url and FILE.search(url) and SERIAL.search(title + " " + url):
+                if ident(category + ":" + url) not in output:
+                    add(url, title if len(title) > 8 else name + " · " + urlsplit(url).path.rsplit("/", 1)[-1], url)
+    return output
+
+
+def fetch_html(url):
+    request = Request(url, headers={"User-Agent": "BitacoraSeguridadAerea/1.0 (consulta de publicaciones oficiales)", "Accept": "text/html"})
+    with urlopen(request, timeout=15) as response:
+        if not official(response.url) or "html" not in response.headers.get("Content-Type", "").lower():
+            raise RuntimeError("La respuesta no es un índice HTML oficial")
+        data = response.read(4_000_001)
+        if len(data) > 4_000_000:
+            raise RuntimeError("Índice demasiado grande")
+        return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
+
+
+def ais_observations(sources):
+    """Navegación pública normal; no evade bloqueos ni usa endpoints privados."""
+    results = {}
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
+            context = browser.new_context()
+            try:
+                for source in sources:
+                    sid, name, category, kind, base, variant = source
+                    page = context.new_page()
+                    try:
+                        response = page.goto(base, wait_until="domcontentloaded", timeout=18000)
+                        if not response or response.status >= 400 or not official(page.url):
+                            raise RuntimeError("Índice AIS no disponible")
+                        if variant:
+                            tab = page.get_by_text(variant, exact=True).first
+                            tab.wait_for(state="visible", timeout=6000)
+                            tab.click(timeout=6000)
+                        else:
+                            # Si el selector ofrece años, consultar el año actual
+                            # o la opción más reciente disponible.
+                            for sel in page.locator("select").all():
+                                if not sel.is_visible():
+                                    continue
+                                options = sel.locator("option").all_text_contents()
+                                years = [y.strip() for y in options if re.fullmatch(r"\s*20\d{2}\s*", y)]
+                                if years:
+                                    sel.select_option(label=max(years))
+                                    break
+                        try:
+                            page.locator("table tbody tr, a[href*='.pdf'], a[href*='.PDF'], a[href*='.zip']").first.wait_for(state="visible", timeout=8000)
+                        except Exception:
+                            pass
+                        try:
+                            page.wait_for_load_state("networkidle", timeout=5000)
+                        except Exception:
+                            pass
+                        # Excluir tablas o enlaces ocultos de series no seleccionadas.
+                        visible_html = page.locator("table:visible, a:visible").evaluate_all(
+                            "(elements) => elements.map(e => e.outerHTML).join('\\n')")
+                        results[sid] = collect(source, visible_html)
+                    except Exception as exc:
+                        print(name + ": " + type(exc).__name__)
+                        results[sid] = {}
+                    finally:
+                        page.close()
+            finally:
+                context.close()
+                browser.close()
+    except Exception as exc:
+        print("AIS: navegador no disponible (" + type(exc).__name__ + ")")
+    return results
+
+
+def directory_items(path):
+    group_list = json.loads(path.read_text(encoding="utf-8"))
+    result = {}
+    for group in group_list:
+        for item in group.get("sitios", []):
+            url = canonical(item.get("url",""), BASE)
+            if not url:
+                continue
+            key = ident("sitios-nuevos:"+url)
+            result.setdefault(key, {"id":key,"categoria":"sitios-nuevos","fuente":DIR_SOURCE[1],
+                "titulo":clean(item.get("nombre")), "url":url})
+    return result
+
+
+def read(path, default):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True)+"\n",encoding="utf-8")
+    temporary.replace(path)
+
+
+def reconcile(state, feed, observations, today):
+    """Primera lectura silenciosa por fuente. Las fuentes vacías nunca borran estado."""
+    known = set(state.get("conocidos", []))
+    known_before = known.copy()
+    baselines = set(state.get("inicializadas", []))
+    statuses = feed.setdefault("fuentes", {})
+    events = {item["id"]:item for item in feed.get("novedades",[])}
+    for source in [DIR_SOURCE, *SOURCES]:
+        sid, name, category, kind, base, variant = source
+        statuses.setdefault(sid, {"nombre":name,"estado":"Pendiente de primera consulta"})
+        if sid not in observations:
+            continue  # publicación editorial: sólo se revisa el directorio
+        current = observations[sid]
+        if not current:
+            statuses[sid] = {"nombre":name,"estado":"No se pudo comprobar el índice","fecha":today}
+            continue
+        new = set(current) - known_before
+        if sid in baselines and len(new) > 20:
+            statuses[sid] = {"nombre":name,"estado":"Revisión necesaria: cambio masivo en el índice","fecha":today}
+            continue
+        if sid in baselines:
+            for key in sorted(new):
+                events.setdefault(key, {**current[key],"fecha":today})
+            statuses[sid] = {"nombre":name,"estado":"Revisada","fecha":today}
+        else:
+            baselines.add(sid)
+            statuses[sid] = {"nombre":name,"estado":"Línea de base registrada","fecha":today}
+        known.update(current)
+    state["conocidos"] = sorted(known)
+    state["inicializadas"] = sorted(baselines)
+    feed["novedades"] = sorted(events.values(), key=lambda x:(x["fecha"],x["id"]), reverse=True)[:100]
+    return state, feed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--directory-only", action="store_true")
+    ap.add_argument("--state", type=Path, default=STATE)
+    ap.add_argument("--feed", type=Path, default=FEED)
+    ap.add_argument("--directory", type=Path, default=DIRECTORY)
+    args = ap.parse_args()
+    today = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date().isoformat()
+    state = read(args.state,{})
+    feed = read(args.feed,{"novedades":[],"fuentes":{}})
+    obs = {"directorio":directory_items(args.directory)}
+    if not args.directory_only:
+        for source in SOURCES:
+            if source[3] == "ais":
+                continue
+            try:
+                obs[source[0]] = collect(source, fetch_html(source[4]))
+            except Exception as exc:
+                print(source[1]+": "+type(exc).__name__)
+                obs[source[0]] = {}
+        ais = [source for source in SOURCES if source[3] == "ais"]
+        results = ais_observations(ais)
+        obs.update({source[0]:results.get(source[0],{}) for source in ais})
+    before = len(feed.get("novedades",[]))
+    state,feed = reconcile(state,feed,obs,today)
+    write(args.feed,feed); write(args.state,state)
+    print(f"Seguimiento de sitios: {len(feed['novedades'])} novedades en el historial (antes: {before}).")
+    for source in obs:
+        print(feed["fuentes"][source]["nombre"]+": "+feed["fuentes"][source]["estado"])
+
+
+if __name__ == "__main__":
+    main()
