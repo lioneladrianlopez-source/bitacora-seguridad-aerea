@@ -1,48 +1,58 @@
 {
   "fuentes": {
     "ais-aic-a": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "AIS · Circulares AIC serie A"
     },
     "ais-aic-b": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "AIS · Circulares AIC serie B"
     },
     "ais-amdt": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "AIS · Enmiendas AIP"
     },
     "ais-sup-a": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "AIS · Suplementos AIP serie A"
     },
     "ais-sup-b": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "AIS · Suplementos nacionales serie B (MADHEL)"
     },
     "directorio": {
       "estado": "Revisada",
-      "fecha": "2026-12-21",
+      "fecha": "2026-12-22",
       "nombre": "Bitácora · Directorio"
     },
     "faa-manuales": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "Línea de base registrada",
+      "fecha": "2026-12-22",
       "nombre": "FAA · Manuales de aviación"
     },
     "jst-alertas": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "Línea de base registrada",
+      "fecha": "2026-12-22",
       "nombre": "JST · Alertas de seguridad operacional"
     },
     "normas-navegacion": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "Línea de base registrada",
+      "fecha": "2026-12-22",
       "nombre": "ANAC · Normativa de navegación aérea"
     },
     "normas-seguridad": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "ANAC · Normativa de seguridad operacional"
     },
     "raac": {
-      "estado": "Pendiente de primera consulta",
+      "estado": "No se pudo comprobar el índice",
+      "fecha": "2026-12-22",
       "nombre": "ANAC · Resoluciones RAAC"
     }
   },
