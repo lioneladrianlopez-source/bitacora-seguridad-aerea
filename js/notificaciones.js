@@ -19,13 +19,20 @@
   const selected = k => boxes.find(b => b.name === k).checked;
   const set = (k, value) => { boxes.find(b => b.name === k).checked = value; };
   const pair = (a,b,x,y) => selected(a) ? (selected(b) ? 'ambas' : x) : (selected(b) ? y : 'ninguna');
+  // OneSignal Free admite seis etiquetas. Codificamos las nuevas opciones
+  // junto con las dos preferencias históricas, sin agregar una séptima etiqueta.
+  const temasOtros = ['novedades','efemerides','sitios-normativa','sitios-ais','sitios-seguridad','sitios-formacion','sitios-nuevos'];
+  const otherTag = () => {
+    const mask = temasOtros.reduce((n,k,i) => n | (selected(k) ? 1 << i : 0), 0);
+    return mask < 4 ? ['ninguna','novedades','efemerides','ambas'][mask] : 'v2-' + mask;
+  };
   const tags = () => ({
     jst: pair('jst-general','jst-comercial','general','comercial'),
     ntsb: pair('ntsb-general','ntsb-comercial','general','comercial'),
     accidentes: selected('accidentes') ? 'si' : 'no',
     incidentes: selected('incidentes') ? 'si' : 'no',
     informes: selected('informes') ? 'si' : 'no',
-    otros: pair('novedades','efemerides','novedades','efemerides')
+    otros: otherTag()
   });
   function restore(data) {
     if (!data) return;
@@ -33,7 +40,11 @@
       for (const categoria of ['general','comercial']) set(fuente+'-'+categoria, [categoria,'ambas'].includes(data[fuente]));
     }
     for (const k of ['accidentes','incidentes','informes']) if (data[k]) set(k,data[k]==='si');
-    if(data.otros) for(const k of ['novedades','efemerides']) set(k,[k,'ambas'].includes(data.otros));
+    if(data.otros) {
+      const match = /^v2-(\d{1,3})$/.exec(data.otros);
+      const mask = match ? Number(match[1]) : ['ninguna','novedades','efemerides','ambas'].indexOf(data.otros);
+      if(mask >= 0 && mask < (1 << temasOtros.length)) temasOtros.forEach((k,i)=>set(k, Boolean(mask & (1 << i))));
+    }
   }
   function refresh(message) {
     const subscribed = registered();
@@ -116,5 +127,8 @@
     finally {busy=false;refresh(status.textContent);}
   });
   panel.addEventListener('toggle',()=>{if(panel.open)start();});
+  const abrirDesdeEnlace = () => { if(location.hash === '#notificaciones') panel.open = true; };
+  window.addEventListener('hashchange',abrirDesdeEnlace);
+  abrirDesdeEnlace();
   if(panel.open)start();
 })();
