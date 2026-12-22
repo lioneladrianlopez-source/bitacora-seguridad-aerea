@@ -1,0 +1,50 @@
+{
+  "fuentes": {
+    "ais-aic-a": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "AIS · Circulares AIC serie A"
+    },
+    "ais-aic-b": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "AIS · Circulares AIC serie B"
+    },
+    "ais-amdt": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "AIS · Enmiendas AIP"
+    },
+    "ais-sup-a": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "AIS · Suplementos AIP serie A"
+    },
+    "ais-sup-b": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "AIS · Suplementos nacionales serie B (MADHEL)"
+    },
+    "directorio": {
+      "estado": "Línea de base registrada",
+      "fecha": "2026-12-21",
+      "nombre": "Bitácora · Directorio"
+    },
+    "faa-manuales": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "FAA · Manuales de aviación"
+    },
+    "jst-alertas": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "JST · Alertas de seguridad operacional"
+    },
+    "normas-navegacion": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "ANAC · Normativa de navegación aérea"
+    },
+    "normas-seguridad": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "ANAC · Normativa de seguridad operacional"
+    },
+    "raac": {
+      "estado": "Pendiente de primera consulta",
+      "nombre": "ANAC · Resoluciones RAAC"
+    }
+  },
+  "novedades": []
+}
