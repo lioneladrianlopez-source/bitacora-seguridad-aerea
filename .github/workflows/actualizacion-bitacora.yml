@@ -13,6 +13,9 @@ on:
       - 'sw.js'
       - '*.webmanifest'
       - 'scripts/notificar_bitacora.py'
+      - 'scripts/vigilar_sitios.py'
+      - 'data/sitios-interes.json'
+      - 'data/novedades-sitios.json'
       - 'FIX_TO_FIX_Navigation_Trainer_v1.7/**'
       - 'scripts/actualizar_bitacora.py'
       - '.github/workflows/actualizacion-bitacora.yml'
@@ -29,7 +32,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -43,7 +46,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Comprobar sintaxis
-        run: python -m py_compile scripts/actualizar_bitacora.py
+        run: python -m py_compile scripts/actualizar_bitacora.py scripts/notificar_bitacora.py scripts/vigilar_sitios.py
       - name: Instalar lector de bases Access
         if: github.event_name != 'push'
         run: |
@@ -69,6 +72,20 @@ jobs:
       - name: Generar artículos y actualizar portada
         if: github.event_name != 'push'
         run: python scripts/actualizar_bitacora.py --publicar
+      - name: Preparar navegador para índices AIS
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Revisar novedades de sitios de interés
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python scripts/vigilar_sitios.py --directory-only
+          else
+            python scripts/vigilar_sitios.py
+          fi
       - name: Guardar publicaciones en GitHub
         run: |
           git config user.name "github-actions[bot]"
@@ -76,6 +93,7 @@ jobs:
           git add index.html
           if [ -d articulos ]; then git add articulos; fi
           if [ -d data ]; then git add data; fi
+          if [ -f estado/sitios-interes.json ]; then git add estado/sitios-interes.json; fi
           if git diff --cached --quiet; then
             echo "No hay publicaciones nuevas ni actualizaciones."
             exit 0
