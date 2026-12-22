@@ -5,7 +5,7 @@ header nav a[aria-current="page"]{color:#fff;font-weight:700;text-decoration:und
 .directorio-hero p{margin:6px 0 0}
 .directorio-tools{display:grid;gap:12px;margin:0 0 24px}
 .directorio-tools label{font-weight:650;display:block}
-.directorio-tools input{margin-top:5px;font:inherit;background:white}
+.directorio-tools input{display:block;margin-top:5px;font:inherit;background:white}
 .directorio-categorias{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .directorio-categorias a{padding:6px 12px;border:1px solid var(--line);background:white;color:var(--navy);border-radius:7px;font-size:14px;font-weight:600;text-decoration:none}
 .directorio-categorias a:hover{border-color:var(--blue);color:var(--blue)}
@@ -28,6 +28,13 @@ header a:focus-visible{outline-color:white}
 <body><header><strong>✈ Bitácora de Seguridad Aérea</strong><div><small>Conocer los hechos para volar más seguros</small></div><nav><a href="index.html">Inicio</a><a href="index.html#semanal">Última actualización</a><a href="index.html#accidentes">Accidentes</a><a href="index.html#preliminares">Información preliminar</a><a href="index.html#incidentes">Incidentes</a><a href="index.html#investigaciones">Investigaciones</a><a href="index.html#novedades">Novedades</a><a href="index.html#efemerides">Efemérides</a><a href="FIX_TO_FIX_Navigation_Trainer_v1.7/index.html">FIX TO FIX</a><a href="sitios-de-interes.html" aria-current="page">Sitios de interés</a><a href="index.html#archivo">Archivo</a></nav></header>
 <main>
 <section class="hero directorio-hero"><h1>Sitios de interés</h1><p>Recursos de consulta para pilotos, instructores, alumnos y la comunidad aeronáutica.</p></section>
+<section id="novedades-sitios" aria-labelledby="novedades-sitios-titulo" style="margin:0 0 24px">
+<h2 class="section" id="novedades-sitios-titulo">Novedades de sitios de interés</h2>
+<p>Seguimiento de nuevas publicaciones identificadas en las fuentes consultadas. <a href="index.html#notificaciones" class="button" style="margin:0 0 0 .4rem">Configurar avisos 🔔</a></p>
+<p class="muted" id="estado-novedades" role="status">Cargando novedades…</p>
+<div class="grid" id="lista-novedades"></div>
+<details id="fuentes-monitoreadas" hidden style="margin-top:.8rem"><summary style="cursor:pointer;color:var(--blue);font-weight:650">Estado de las fuentes consultadas</summary><ul id="fuentes-novedades"></ul><small class="muted">El seguimiento es complementario; no sustituye la consulta oficial de NOTAM, AIP, MADHEL ni la normativa vigente. La fecha indicada es la de detección, no necesariamente la de emisión o vigencia.</small></details>
+</section>
 <div class="directorio-tools">
 <label for="buscar-recursos">Buscar un sitio o tema<input id="buscar-recursos" type="search" placeholder="Ej.: METAR, RAAC, NTSB…" autocomplete="off" disabled></label>
 <nav class="directorio-categorias" id="categorias" aria-label="Categorías de sitios de interés"></nav>
