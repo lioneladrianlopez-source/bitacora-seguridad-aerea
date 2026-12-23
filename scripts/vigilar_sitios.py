@@ -266,11 +266,10 @@ def ais_observations(sources):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
-            context = browser.new_context()
             try:
                 for source in sources:
                     sid, name, category, kind, base, variant = source
-                    page = context.new_page()
+                    page = browser.new_page()
                     try:
                         response = page.goto(base, wait_until="domcontentloaded", timeout=18000)
                         if not response or response.status >= 400 or not official(page.url):
@@ -287,13 +286,32 @@ def ais_observations(sources):
                             tab.click(timeout=6000)
                             # Esperar la serie solicitada, nunca aceptar datos
                             # de la serie anterior mientras cambia la tabla.
+                            try:
+                                page.wait_for_load_state("networkidle", timeout=10000)
+                            except Exception:
+                                pass
                             prefix = re.compile(r"^" + variant[-1] + r"\s+\d+\s*/", re.I)
-                            rows = page.locator("table:visible tbody tr:visible")
-                            first_cells = page.locator("table:visible tbody tr:visible td:first-child").filter(has_text=prefix)
-                            first_cells.first.wait_for(state="visible", timeout=15000)
-                            visible_html = rows.evaluate_all(
-                                "(elements) => '<table>' + elements.map(e => e.outerHTML).join('') + '</table>'")
-                            results[sid] = collect(source, visible_html)
+                            cells = page.locator("table:visible tbody tr:visible td:first-child")
+                            cells.filter(has_text=prefix).first.wait_for(state="visible", timeout=15000)
+                            # Leer el DOM como la persona lo ve. El HTML bruto
+                            # puede incluir filas de la serie anterior u ocultas.
+                            rows = page.locator("table:visible tbody tr:visible").evaluate_all(
+                                """(es) => es.map(e=>({text:e.innerText, first:e.cells[0]?.innerText || '',
+                                  links:[...e.querySelectorAll('a')].filter(a=>a.getClientRects().length)
+                                    .map(a=>({title:a.innerText,url:a.href}))}))""")
+                            docs = {}
+                            for row in rows:
+                                if not prefix.match(clean(row["first"])):
+                                    continue
+                                for link in row["links"]:
+                                    url = canonical(link["url"], base)
+                                    if not url or not official(url) or not FILE.search(url):
+                                        continue
+                                    key = ident(category + ":" + url)
+                                    docs[key] = {"id":key,"categoria":category,"fuente":name,
+                                                 "titulo":clean(row["text"])[:250],"url":url}
+                            print(f"{name}: {len(rows)} filas visibles, {sum(bool(prefix.match(clean(row['first']))) for row in rows)} de la serie solicitada")
+                            results[sid] = docs
                         print(f"{name}: {len(results[sid])} documentos identificados")
                     except Exception as exc:
                         print(name + ": " + type(exc).__name__ + ": " + clean(str(exc))[:350])
@@ -301,7 +319,6 @@ def ais_observations(sources):
                     finally:
                         page.close()
             finally:
-                context.close()
                 browser.close()
     except Exception as exc:
         print("AIS: navegador no disponible (" + type(exc).__name__ + "): " + clean(str(exc))[:350])
