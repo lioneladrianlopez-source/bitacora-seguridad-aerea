@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   actualizar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     environment:
       name: github-pages
@@ -72,7 +72,7 @@ jobs:
       - name: Generar artículos y actualizar portada
         if: github.event_name != 'push'
         run: python scripts/actualizar_bitacora.py --publicar
-      - name: Preparar navegador para índices AIS
+      - name: Preparar navegador para índices AIS (Ubuntu 24.04)
         if: github.event_name != 'push'
         continue-on-error: true
         run: |
