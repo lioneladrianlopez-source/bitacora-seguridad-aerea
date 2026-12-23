@@ -31,6 +31,13 @@ SOURCES = [
     ("ais-aic-a", "AIS · Circulares AIC serie A", "sitios-ais", "ais", "https://ais.anac.gob.ar/aic", "Serie A"),
     ("ais-aic-b", "AIS · Circulares AIC serie B", "sitios-ais", "ais", "https://ais.anac.gob.ar/aic", "Serie B"),
 ]
+SAFETY_LEAVES = (
+    "https://www.argentina.gob.ar/resoluciones-disposiciones-y-otras-normas-aeronauticas/aeronavegabilidad",
+    "https://www.argentina.gob.ar/resoluciones-disposiciones-y-otras-normas-aeronauticas/licencias-al-personal",
+    "https://www.argentina.gob.ar/resoluciones-disposiciones-y-otras-normas-aeronauticas/operaciones-de-aeronaves",
+)
+RAAC_DIRECTORY_OLD = "https://www.argentina.gob.ar/anac/regulaciones-argentinas-de-aviacion-civil-raac"
+RAAC_DIRECTORY_NEW = "https://www.argentina.gob.ar/anac/raac-dnar-regulaciones-argentinas-de-aviacion-civil/raac"
 DIR_SOURCE = ("directorio", "Bitácora · Directorio", "sitios-nuevos", "directorio", BASE, None)
 NORM = re.compile(r"\b(resolucion|disposicion|decreto)\s*([a-z\s.-]*?)\s*(?:n[°ºo.]?\s*)?(\d{1,6})(?:\s*[-–]e)?\s*/\s*(20\d{2})\b", re.I)
 FAA = re.compile(r"\bFAA[-–][A-Z][A-Z0-9-]*(?:\d|\d[A-Z])\b", re.I)
@@ -63,9 +70,28 @@ class Listing(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.rows, self.links = [], []
         self.row = self.cell = self.anchor = None
+        self.pipe_rows = []
+        self.paragraph = False
+        self.line = []
+        self.line_links = []
+
+    def finish_line(self):
+        # ANAC también publica filas como párrafos delimitados por | y <br>.
+        text = clean(" ".join(self.line))
+        if text.startswith("|"):
+            parts = [clean(x) for x in text.split("|")]
+            if len(parts) >= 3 and parts[1] and parts[2]:
+                links = [(t, u) for t, u in self.line_links if clean(t) == parts[1]]
+                self.pipe_rows.append([(parts[1], links), (parts[2], [])])
+        self.line, self.line_links = [], []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "p":
+            self.paragraph = True
+            self.line, self.line_links = [], []
+        if tag == "br" and self.paragraph:
+            self.finish_line()
         if tag == "tr":
             self.row = []
         if tag in ("td", "th") and self.row is not None:
@@ -76,6 +102,8 @@ class Listing(HTMLParser):
             self.cell["text"].append(" ")
 
     def handle_data(self, text):
+        if self.paragraph:
+            self.line.append(text)
         if self.cell is not None:
             self.cell["text"].append(text)
         if self.anchor is not None:
@@ -85,9 +113,14 @@ class Listing(HTMLParser):
         if tag == "a" and self.anchor is not None:
             link = (clean(" ".join(self.anchor["text"])), self.anchor["url"])
             self.links.append(link)
+            if self.paragraph:
+                self.line_links.append(link)
             if self.cell is not None:
                 self.cell["links"].append(link)
             self.anchor = None
+        if tag == "p" and self.paragraph:
+            self.finish_line()
+            self.paragraph = False
         if tag in ("td", "th") and self.cell is not None and self.row is not None:
             self.row.append((clean(" ".join(self.cell["text"])), self.cell["links"]))
             self.cell = None
@@ -116,7 +149,7 @@ def collect(source, html):
             "titulo": clean(title)[:250], "url": url}
 
     if kind == "normas":
-        for row in parser.rows:
+        for row in [*parser.rows, *parser.pipe_rows]:
             if not row:
                 continue
             # Algunos índices tienen una celda vacía antes de la identificación.
@@ -133,7 +166,7 @@ def collect(source, html):
             if "anac" in issuer or "administracionnacionaldeaviacioncivil" in issuer:
                 issuer = "anac"
             subject = cells[1][0] if len(cells) > 1 else ""
-            link = next((href for _, href in links if official(canonical(href, base))), base)
+            link = next((href for _, href in links if href.strip() and official(canonical(href, base))), base)
             add(f"{typ}:{issuer}:{int(number)}/{year}", title + (" — " + subject if subject else ""), link)
     elif kind == "pdf":
         for title, href in parser.links:
@@ -189,6 +222,22 @@ def fetch_html(url):
         return data.decode(response.headers.get_content_charset() or "utf-8", errors="replace")
 
 
+def observe_normative(source):
+    if source[0] != "normas-seguridad":
+        return collect(source, fetch_html(source[4]))
+    # La portada es un menú, no un índice. No marcar el grupo completo
+    # como revisado hasta comprobar las tres páginas oficiales.
+    found = {}
+    for url in SAFETY_LEAVES:
+        leaf = (*source[:4], url, source[5])
+        docs = collect(leaf, fetch_html(url))
+        print(f"Seguridad: {url.rsplit('/', 1)[-1]} — {len(docs)} documentos")
+        if not docs:
+            raise RuntimeError("Índice de seguridad vacío: " + url)
+        found.update(docs)
+    return found
+
+
 def ais_observations(sources):
     """Navegación pública normal; no evade bloqueos ni usa endpoints privados."""
     results = {}
@@ -232,8 +281,9 @@ def ais_observations(sources):
                         visible_html = page.locator("table:visible, a:visible").evaluate_all(
                             "(elements) => elements.map(e => e.outerHTML).join('\\n')")
                         results[sid] = collect(source, visible_html)
+                        print(f"{name}: {len(results[sid])} documentos identificados")
                     except Exception as exc:
-                        print(name + ": " + type(exc).__name__)
+                        print(name + ": " + type(exc).__name__ + ": " + clean(str(exc))[:350])
                         results[sid] = {}
                     finally:
                         page.close()
@@ -241,7 +291,7 @@ def ais_observations(sources):
                 context.close()
                 browser.close()
     except Exception as exc:
-        print("AIS: navegador no disponible (" + type(exc).__name__ + ")")
+        print("AIS: navegador no disponible (" + type(exc).__name__ + "): " + clean(str(exc))[:350])
     return results
 
 
@@ -253,7 +303,9 @@ def directory_items(path):
             url = canonical(item.get("url",""), BASE)
             if not url:
                 continue
-            key = ident("sitios-nuevos:"+url)
+            # Es la misma ficha RAAC, con enlace corregido. Conservar el ID
+            # evita confundir una corrección editorial con una alta nueva.
+            key = ident("sitios-nuevos:"+(RAAC_DIRECTORY_OLD if url == RAAC_DIRECTORY_NEW else url))
             result.setdefault(key, {"id":key,"categoria":"sitios-nuevos","fuente":DIR_SOURCE[1],
                 "titulo":clean(item.get("nombre")), "url":url})
     return result
@@ -320,7 +372,7 @@ def main():
             if source[3] == "ais":
                 continue
             try:
-                obs[source[0]] = collect(source, fetch_html(source[4]))
+                obs[source[0]] = observe_normative(source) if source[3] == "normas" else collect(source, fetch_html(source[4]))
             except Exception as exc:
                 print(source[1]+": "+type(exc).__name__)
                 obs[source[0]] = {}

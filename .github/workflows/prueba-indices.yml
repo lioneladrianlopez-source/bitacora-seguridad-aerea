@@ -1,0 +1,41 @@
+name: Prueba aislada de indices oficiales
+on:
+  push:
+    branches: [prueba-indices-20261223]
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar navegador y validar arranque
+        run: |
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True); print(b.version); b.close(); p.stop()'
+      - name: Comprobar fuentes sin publicar ni avisar
+        run: |
+          python -m py_compile scripts/vigilar_sitios.py
+          mkdir -p /tmp/prueba-sitios
+          cp estado/sitios-interes.json /tmp/prueba-sitios/estado.json
+          cp data/novedades-sitios.json /tmp/prueba-sitios/feed.json
+          python scripts/vigilar_sitios.py --state /tmp/prueba-sitios/estado.json --feed /tmp/prueba-sitios/feed.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path('/tmp/prueba-sitios/estado.json').read_text())
+          previous = json.loads(Path('estado/sitios-interes.json').read_text())
+          feed = json.loads(Path('/tmp/prueba-sitios/feed.json').read_text())
+          assert set(previous['conocidos']) <= set(state['conocidos'])
+          assert set(previous['inicializadas']) <= set(state['inicializadas'])
+          print('Fuentes inicializadas:', state['inicializadas'])
+          print('Estado por fuente:', json.dumps(feed['fuentes'], ensure_ascii=False))
+          print('Novedades de prueba:', len(feed['novedades']))
+          if len(state['inicializadas']) < 11:
+              raise SystemExit('Cobertura incompleta: revisar cada fuente antes de publicar.')
+          PY
