@@ -41,6 +41,7 @@ RAAC_DIRECTORY_NEW = "https://www.argentina.gob.ar/anac/raac-dnar-regulaciones-a
 DIR_SOURCE = ("directorio", "Bitácora · Directorio", "sitios-nuevos", "directorio", BASE, None)
 NORM = re.compile(r"\b(resolucion|disposicion|decreto)\s*([a-z\s.-]*?)\s*(?:n[°ºo.]?\s*)?(\d{1,6})(?:\s*[-–]e)?\s*/\s*(20\d{2})\b", re.I)
 FAA = re.compile(r"\bFAA[-–][A-Z][A-Z0-9-]*(?:\d|\d[A-Z])\b", re.I)
+AMDT_OPTION = re.compile(r"^AMDT\s+AIRAC\s+(\d{1,3})\s*/\s*((?:19|20)\d{2})$", re.I)
 SERIAL = re.compile(r"(?<!\d)\d{1,4}\s*[/_-]\s*(?:20)?\d{2}(?!\d)")
 FILE = re.compile(r"\.(?:pdf|zip)(?:$|[?#])|/(?:download|downloads|descarga|documentos|archivos)/", re.I)
 
@@ -195,6 +196,8 @@ def collect(source, html):
         # Las páginas AIS son dinámicas: sólo cuentan documentos realmente
         # renderizados con un enlace identificable, nunca pestañas ni menú.
         for row in parser.rows:
+            if variant and (not row or not re.match(r"^" + variant[-1] + r"\s+\d+\s*/", row[0][0], re.I)):
+                continue
             text = clean(" ".join(cell[0] for cell in row))
             if not text or not SERIAL.search(text):
                 continue
@@ -203,7 +206,7 @@ def collect(source, html):
                     url = canonical(href, base)
                     if url and FILE.search(url):
                         add(url, text, url)
-        for title, href in parser.links:
+        for title, href in ([] if variant else parser.links):
             url = canonical(href, base)
             if url and FILE.search(url) and SERIAL.search(title + " " + url):
                 if ident(category + ":" + url) not in output:
@@ -238,6 +241,24 @@ def observe_normative(source):
     return found
 
 
+def amdt_options(source, labels):
+    """El índice oficial identifica cada enmienda en un selector público.
+    Una enmienda puede contener decenas de documentos: notificarla una vez.
+    El enlace abre el índice oficial para seleccionar la enmienda indicada.
+    """
+    sid, name, category, kind, base, variant = source
+    results = {}
+    for label in labels:
+        match = AMDT_OPTION.fullmatch(clean(label))
+        if not match:
+            continue
+        number, year = match.groups()
+        key = ident(f"{category}:amdt:{int(number)}/{year}")
+        results[key] = {"id": key, "categoria": category, "fuente": name,
+                        "titulo": f"AMDT AIRAC {int(number):02d}/{year}", "url": base}
+    return results
+
+
 def ais_observations(sources):
     """Navegación pública normal; no evade bloqueos ni usa endpoints privados."""
     results = {}
@@ -254,33 +275,25 @@ def ais_observations(sources):
                         response = page.goto(base, wait_until="domcontentloaded", timeout=18000)
                         if not response or response.status >= 400 or not official(page.url):
                             raise RuntimeError("Índice AIS no disponible")
-                        if variant:
+                        if sid == "ais-amdt":
+                            selector = page.locator("select:visible").first
+                            selector.wait_for(state="visible", timeout=8000)
+                            # ANAC carga las opciones de enmienda dinámicamente.
+                            selector.locator("option").filter(has_text=re.compile(r"AMDT\s+AIRAC")).first.wait_for(state="attached", timeout=15000)
+                            results[sid] = amdt_options(source, selector.locator("option").all_text_contents())
+                        else:
                             tab = page.get_by_text(variant, exact=True).first
                             tab.wait_for(state="visible", timeout=6000)
                             tab.click(timeout=6000)
-                        else:
-                            # Si el selector ofrece años, consultar el año actual
-                            # o la opción más reciente disponible.
-                            for sel in page.locator("select").all():
-                                if not sel.is_visible():
-                                    continue
-                                options = sel.locator("option").all_text_contents()
-                                years = [y.strip() for y in options if re.fullmatch(r"\s*20\d{2}\s*", y)]
-                                if years:
-                                    sel.select_option(label=max(years))
-                                    break
-                        try:
-                            page.locator("table tbody tr, a[href*='.pdf'], a[href*='.PDF'], a[href*='.zip']").first.wait_for(state="visible", timeout=8000)
-                        except Exception:
-                            pass
-                        try:
-                            page.wait_for_load_state("networkidle", timeout=5000)
-                        except Exception:
-                            pass
-                        # Excluir tablas o enlaces ocultos de series no seleccionadas.
-                        visible_html = page.locator("table:visible, a:visible").evaluate_all(
-                            "(elements) => elements.map(e => e.outerHTML).join('\\n')")
-                        results[sid] = collect(source, visible_html)
+                            # Esperar la serie solicitada, nunca aceptar datos
+                            # de la serie anterior mientras cambia la tabla.
+                            prefix = re.compile(r"^" + variant[-1] + r"\s+\d+\s*/", re.I)
+                            rows = page.locator("table:visible tbody tr:visible")
+                            first_cells = page.locator("table:visible tbody tr:visible td:first-child").filter(has_text=prefix)
+                            first_cells.first.wait_for(state="visible", timeout=15000)
+                            visible_html = rows.evaluate_all(
+                                "(elements) => '<table>' + elements.map(e => e.outerHTML).join('') + '</table>'")
+                            results[sid] = collect(source, visible_html)
                         print(f"{name}: {len(results[sid])} documentos identificados")
                     except Exception as exc:
                         print(name + ": " + type(exc).__name__ + ": " + clean(str(exc))[:350])
