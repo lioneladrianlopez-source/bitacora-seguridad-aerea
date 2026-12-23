@@ -281,18 +281,31 @@ def ais_observations(sources):
                             selector.locator("option").filter(has_text=re.compile(r"AMDT\s+AIRAC")).first.wait_for(state="attached", timeout=15000)
                             results[sid] = amdt_options(source, selector.locator("option").all_text_contents())
                         else:
-                            tab = page.get_by_text(variant, exact=True).first
-                            tab.wait_for(state="visible", timeout=6000)
-                            tab.click(timeout=6000)
-                            # Esperar la serie solicitada, nunca aceptar datos
-                            # de la serie anterior mientras cambia la tabla.
+                            # Esperar que el índice y sus controles queden
+                            # cargados antes de cambiar de serie.
                             try:
                                 page.wait_for_load_state("networkidle", timeout=10000)
                             except Exception:
                                 pass
+                            tab = page.get_by_text(variant, exact=True).first
+                            tab.wait_for(state="visible", timeout=6000)
                             prefix = re.compile(r"^" + variant[-1] + r"\s+\d+\s*/", re.I)
                             cells = page.locator("table:visible tbody tr:visible td:first-child")
-                            cells.filter(has_text=prefix).first.wait_for(state="visible", timeout=15000)
+                            target = cells.filter(has_text=prefix).first
+                            for attempt in range(2):
+                                if target.is_visible():
+                                    break
+                                tab.click(timeout=6000)
+                                try:
+                                    page.wait_for_load_state("networkidle", timeout=10000)
+                                except Exception:
+                                    pass
+                                try:
+                                    target.wait_for(state="visible", timeout=15000)
+                                    break
+                                except Exception:
+                                    if attempt == 1:
+                                        raise
                             # Leer el DOM como la persona lo ve. El HTML bruto
                             # puede incluir filas de la serie anterior u ocultas.
                             rows = page.locator("table:visible tbody tr:visible").evaluate_all(
