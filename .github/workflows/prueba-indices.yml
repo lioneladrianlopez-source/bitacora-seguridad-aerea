@@ -39,3 +39,33 @@ jobs:
           if len(state['inicializadas']) < 11:
               raise SystemExit('Cobertura incompleta: revisar cada fuente antes de publicar.')
           PY
+
+      - name: Inspeccionar estructura de los índices AIS
+        if: always()
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch(headless=True)
+              for endpoint, variants in [('amdt', [None]), ('sup', ['Serie A', 'Serie B']), ('aic', ['Serie A', 'Serie B'])]:
+                  for variant in variants:
+                      page = b.new_page()
+                      try:
+                          page.goto('https://ais.anac.gob.ar/' + endpoint, wait_until='domcontentloaded', timeout=18000)
+                          if variant:
+                              page.get_by_text(variant, exact=True).first.click(timeout=6000)
+                          try:
+                              page.wait_for_load_state('networkidle', timeout=10000)
+                          except Exception:
+                              pass
+                          print('INDICE', endpoint, variant)
+                          print('SELECTS', page.locator('select:visible').evaluate_all("(es) => es.map(e=>({value:e.value, options:[...e.options].map(o=>({text:o.text,value:o.value}))}))"))
+                          print('HEADERS', page.locator('table:visible thead').all_inner_texts())
+                          print('BODY', page.locator('body').inner_text()[:3500])
+                          print('FILAS', page.locator('table:visible tbody tr:visible').evaluate_all("(es)=>es.slice(0,6).map(e=>({text:e.innerText, links:[...e.querySelectorAll('a')].map(a=>({title:a.innerText,url:a.href}))}))"))
+                      except Exception as e:
+                          print('ERROR', str(e)[:350])
+                      finally:
+                          page.close()
+              b.close()
+          PY
