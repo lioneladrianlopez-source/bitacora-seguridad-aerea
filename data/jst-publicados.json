@@ -132,5 +132,44 @@
     ],
     "publicado": "2026-12-12",
     "actualizado": "2026-12-21"
+  },
+  "3405": {
+    "expediente": "EX-2026-122684284- -APN-DNISAE#JST",
+    "fecha": "2026-12-21",
+    "titulo": "Incidente: LV-GIQ en Coronel Felipe Varlea - Catamarca (Sanc)",
+    "lugar": "Aeropuerto Coronel Felipe Varlea - Catamarca (Sanc) (Catamarca)",
+    "estado": "En curso",
+    "versiones": {},
+    "categorias": [
+      "comercial"
+    ],
+    "publicado": "2026-12-28",
+    "actualizado": "2026-12-28"
+  },
+  "3403": {
+    "expediente": "EX-2026-122217294- -APN-DNISAE#JST",
+    "fecha": "2026-12-17",
+    "titulo": "Accidente: LV-CIZ en Morón",
+    "lugar": "Aeropuerto Morón (Buenos Aires)",
+    "estado": "En curso",
+    "versiones": {},
+    "categorias": [
+      "general"
+    ],
+    "publicado": "2026-12-28",
+    "actualizado": "2026-12-28"
+  },
+  "3397": {
+    "expediente": "EX-2026-119561236- -APN-DNISAE#JST",
+    "fecha": "2026-12-13",
+    "titulo": "Accidente: LV-X692 en Santa Teresita",
+    "lugar": "Aeródromo Santa Teresita (Buenos Aires)",
+    "estado": "En curso",
+    "versiones": {},
+    "categorias": [
+      "general"
+    ],
+    "publicado": "2026-12-28",
+    "actualizado": "2026-12-28"
   }
 }

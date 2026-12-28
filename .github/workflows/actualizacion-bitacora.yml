@@ -71,6 +71,8 @@ jobs:
           python scripts/actualizar_bitacora.py --publicar-jst
       - name: Generar artículos y actualizar portada
         if: github.event_name != 'push'
+        env:
+          ARGOS_CHUNK_TYPE: MINISBD
         run: python scripts/actualizar_bitacora.py --publicar
       - name: Preparar navegador para índices AIS (Ubuntu 24.04)
         if: github.event_name != 'push'
