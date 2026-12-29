@@ -152,12 +152,14 @@
     "titulo": "Accidente: LV-CIZ en Morón",
     "lugar": "Aeropuerto Morón (Buenos Aires)",
     "estado": "En curso",
-    "versiones": {},
+    "versiones": {
+      "Preliminar": "2026-12-29"
+    },
     "categorias": [
       "general"
     ],
     "publicado": "2026-12-28",
-    "actualizado": "2026-12-28"
+    "actualizado": "2026-12-29"
   },
   "3397": {
     "expediente": "EX-2026-119561236- -APN-DNISAE#JST",
