@@ -1,60 +1,85 @@
 {
   "fuentes": {
     "ais-aic-a": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "AIS · Circulares AIC serie A"
     },
     "ais-aic-b": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "AIS · Circulares AIC serie B"
     },
     "ais-amdt": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "AIS · Enmiendas AIP"
     },
     "ais-sup-a": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "AIS · Suplementos AIP serie A"
     },
     "ais-sup-b": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "AIS · Suplementos nacionales serie B (MADHEL)"
     },
     "directorio": {
       "estado": "Revisada",
-      "fecha": "2026-12-29",
+      "fecha": "2026-12-30",
       "nombre": "Bitácora · Directorio"
     },
     "faa-manuales": {
       "estado": "Revisada",
-      "fecha": "2026-12-29",
+      "fecha": "2026-12-30",
       "nombre": "FAA · Manuales de aviación"
     },
     "jst-alertas": {
       "estado": "Revisada",
-      "fecha": "2026-12-29",
+      "fecha": "2026-12-30",
       "nombre": "JST · Alertas de seguridad operacional"
     },
     "normas-navegacion": {
       "estado": "Revisada",
-      "fecha": "2026-12-29",
+      "fecha": "2026-12-30",
       "nombre": "ANAC · Normativa de navegación aérea"
     },
     "normas-seguridad": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "ANAC · Normativa de seguridad operacional"
     },
     "raac": {
-      "estado": "Línea de base registrada",
-      "fecha": "2026-12-29",
+      "estado": "Revisada",
+      "fecha": "2026-12-30",
       "nombre": "ANAC · Resoluciones RAAC"
     }
   },
-  "novedades": []
+  "novedades": [
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-30",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "d64f14b552933a98dba9dbe1",
+      "titulo": "A 288/26 AD CONCORDIA / COMODORO JUAN JOSÉ PIERRESTEGUI (DIA/SAAC) NOVEDADES TEMPORALES: PARTE AD 2.3-6 HR EMA / TEMPORARY NEWS: PART AD 2.3-6 HR EMA (ESP/ENG) - TEMP - 29-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b33cebb4d8a7"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-30",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "85247509542f228ba96623c2",
+      "titulo": "A 290/26 AD RÍO GRANDE (GRA/SAWE): NOVEDADES TEMPORALES: LGT OBST U/S / TEMPORARY NEWS: LGT OBST U/S (ESP/ENG) - TEMP - 29-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b342066e6754"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-30",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "648a3b4fe32759fef039606c",
+      "titulo": "A 289/26 TMA CATAMARCA (CAT): PROCEDIMIENTOS DE CONTINGENCIA ATS ACTIVADOS / ATS CONTINGENCY PROCEDURES ACTIVATED (ESP/ENG) - TEMP - 29-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b340eb2c5248"
+    }
+  ]
 }
