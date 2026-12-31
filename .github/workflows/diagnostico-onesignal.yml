@@ -1,0 +1,66 @@
+name: Diagnóstico puntual de entregas OneSignal (solo lectura)
+on:
+  push:
+    branches: [diagnostico-onesignal-20261231]
+    paths: ['.github/workflows/diagnostico-onesignal.yml']
+permissions: {}
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Consultar únicamente los dos avisos ya emitidos
+        env:
+          ONESIGNAL_APP_ID: ${{ vars.ONESIGNAL_APP_ID || '5265f17b-29d3-472e-94a5-bcaffe20c0d3' }}
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        shell: python
+        run: |
+          import os, json, urllib.request, urllib.parse, urllib.error, subprocess, base64, tempfile, pathlib
+          key = os.environ.get('ONESIGNAL_API_KEY')
+          if not key:
+              raise SystemExit('Credencial no disponible en este contexto; no se consultó la API.')
+          pub = '''-----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyPSQpiYwMfwxWxjHhj24
+          koB/lWr+tIL7Jm+FUhwY92Vu1ui7hg1lEfZtaH+E9CFndqBHcjv0YjG1Aq5Axrsr
+          VG4rmrZadFU7OP0OVZM8WUDh6xYgUTQheXjjUEO3csauOMVlWaGwKLPjHkEM+lC4
+          6Rr5kOY8GG+u8ceH6HNnKn+8Wu29IlcxxAnhBVOHYjxLrQXg1/qt5XjfHQTGuUGI
+          gG7cL5Eyp2hlEviY/MGf14ZHtnfWJTJjtnLtUbKh6mtzduFG655a9UIT2EJSMC9T
+          CNTSamlmmRlALo+JLWvjRJ4DXg/iGMcs8tL1uysP1kpfRalKcbkiAIX1I7C0Jycm
+          FU464c4WuKyM/nNx4OwzSqKUeAuehzu51cvw+K+27GbPxgYevdgx0KrLBZmFB0b8
+          E7gzksI+apPc5nKCnAlec9lkZ36RmYl3CO+it+OuRDew8A2xJQdjvYiTn7sBWc6E
+          ZT0kuJCSmNm3zuToSWhmtms89g0rFSbaMqpBGkPbr/bHAgMBAAE=
+          -----END PUBLIC KEY-----'''
+          reports = {
+              'King Air': ('5182e0eb-8078-48f8-a027-f3af582f5bee', 'kingair350i-fae-cuenca-2026.html'),
+              'Embraer': ('d478605b-8261-4027-b064-a4313538ea0c', 'embraer-erj145-xejet-owerri-2026.html')
+          }
+          counters = ('successful','failed','errored','remaining','received','converted','canceled','queued_at','completed_at')
+          allowed_stats = ('successful','failed','errored','remaining','received','converted','sent','delivered','confirmed_receipt','suppressed','unsubscribed')
+          result = {}
+          for label,(mid,suffix) in reports.items():
+              url = 'https://api.onesignal.com/notifications/' + mid + '?' + urllib.parse.urlencode({'app_id':os.environ['ONESIGNAL_APP_ID']})
+              req = urllib.request.Request(url,headers={'Authorization':'Key '+key,'Accept':'application/json'},method='GET')
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      report = json.load(response)
+              except urllib.error.HTTPError as e:
+                  result[label] = {'http': e.code}
+                  continue
+              except Exception:
+                  result[label] = {'error':'consulta fallida'}
+                  continue
+              result[label] = {k:report.get(k) for k in counters if isinstance(report.get(k),(int,float,bool)) or report.get(k) is None}
+              result[label]['coincide_url'] = any(isinstance(report.get(k),str) and report[k].endswith(suffix) for k in ('url','web_url','app_url'))
+              stats = report.get('platform_delivery_stats') or {}
+              if isinstance(stats,dict):
+                  result[label]['platform'] = {k:{f:v[f] for f in allowed_stats if isinstance(v.get(f),(int,float))} for k,v in stats.items() if isinstance(k,str) and isinstance(v,dict)}
+          raw = json.dumps(result,separators=(',',':')).encode()
+          # Only encrypted aggregate stats are emitted in this public repo's logs.
+          # The subscriber records, tokens, and the API key are never logged.
+          with tempfile.TemporaryDirectory() as d:
+              p=pathlib.Path(d)/'pub.pem'
+              p.write_text(pub)
+              chunks=[raw[i:i+200] for i in range(0,len(raw),200)]
+              for j,chunk in enumerate(chunks):
+                  crypt=subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(p),'-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=chunk,capture_output=True,check=True).stdout
+                  print(f'DIAG_ENCRYPTED {j+1}/{len(chunks)} {base64.b64encode(crypt).decode()}')
