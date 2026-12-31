@@ -2,61 +2,101 @@
   "fuentes": {
     "ais-aic-a": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "AIS · Circulares AIC serie A"
     },
     "ais-aic-b": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "AIS · Circulares AIC serie B"
     },
     "ais-amdt": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "AIS · Enmiendas AIP"
     },
     "ais-sup-a": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "AIS · Suplementos AIP serie A"
     },
     "ais-sup-b": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "AIS · Suplementos nacionales serie B (MADHEL)"
     },
     "directorio": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "Bitácora · Directorio"
     },
     "faa-manuales": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "FAA · Manuales de aviación"
     },
     "jst-alertas": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "JST · Alertas de seguridad operacional"
     },
     "normas-navegacion": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "ANAC · Normativa de navegación aérea"
     },
     "normas-seguridad": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "ANAC · Normativa de seguridad operacional"
     },
     "raac": {
       "estado": "Revisada",
-      "fecha": "2026-12-30",
+      "fecha": "2026-12-31",
       "nombre": "ANAC · Resoluciones RAAC"
     }
   },
   "novedades": [
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-31",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "e1eb8cad6b80bc8db45b79a8",
+      "titulo": "A 291/26 AD RECONQUISTA (RTA/SATR): COEFICIENTE DE FRICCIÓN DE LAS PISTAS / RUNWAYS COEFFICIENT OF FRICTION (ESP/ENG) - TEMP – 30-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b3527ff31ca2"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-31",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "a98a8c2ba0449e5c5feb844b",
+      "titulo": "A 292/26 AD RÍO GRANDE (GRA/SAWE): NOVEDADES TEMPORALES: LGT OBST U/S / TEMPORARY NEWS: LGT OBST U/S (ESP/ENG) - TEMP - 30-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b3523c3b7447"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-31",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "755d2ad5098927d4f1c5cd37",
+      "titulo": "A 293/26 AD SANTIAGO DEL ESTERO / VCOM. ÁNGEL DE LA PAZ ARAGONÉS (SDE/SANE): RESTRICCIÓN TEMPORAL VOR SDE / TEMPORARY VOR SDE RESTRICTIONS (ESP/ENG) - TEMP – 30-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b352bf8849fb"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-31",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "3c869db8329f9bfa7fa1f582",
+      "titulo": "A 294/26 AD CATAMARCA (CAT/SANC) MODIFICACIONES EN LA AIP PARTE AD 2.2 Y AD 2.3 / CHANGES TO AIP PART AD 2.2 AND AD 2.3. 30-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b355893a311c"
+    },
+    {
+      "categoria": "sitios-ais",
+      "fecha": "2026-12-31",
+      "fuente": "AIS · Suplementos AIP serie A",
+      "id": "104425b3ef237316a576f1c8",
+      "titulo": "A 295/26 AD RESISTENCIA (SIS/SARE): MODIFICACIONES EN LA AIP PARTES AD 2.3-9 Y AD 2.3-12 / CHANGES IN AIP PARTS AD AD 2.3-9 AND AD 2.3-12 (ESP/ENG) - PERM - 30-Dec-26",
+      "url": "https://ais.anac.gob.ar/descarga/sup-6b3563bf7d607"
+    },
     {
       "categoria": "sitios-ais",
       "fecha": "2026-12-30",
