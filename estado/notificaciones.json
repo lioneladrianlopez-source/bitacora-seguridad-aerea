@@ -3,6 +3,7 @@
   "publicaciones": {
     "a220-airbaltic-copenhague.html": "03e800fda13d78184d0b3ed65fdc125b6f6adaf1cea1a5a92bd254d3cbb9ba38",
     "a320-jetstar-townsville.html": "003f3e4ce37d7b15665e10a820dbdfed0c877c39a64119ec13d041be117e2c48",
+    "a320-srilankan-ul314-medan-2026.html": "84707fcc4d42948c4a072a184de0bb5103fff34e181abaef80d1e6d39c8fbe48",
     "articulos/jst-3341.html": "e3a5971b476ebbb67b3d3ac54d9f388d70d683ce85372ac0d17362905dc8f409",
     "articulos/jst-3342.html": "20d75b8bb7e547aba1b4abbd3cf0d6882867c5491589e67bfe06ddb2c4393ff5",
     "articulos/jst-3344.html": "7d6a33a019fe2fafcbfe97cadc8d802884c48727ef8eaf645298066a9b90e5c9",
@@ -31,6 +32,7 @@
     "articulos/ntsb-WPR27FA034.html": "30f80ea5d422fe80b4c86cfb80cfc7bb89cfb8ffe1c290142404d4039cfdff04",
     "articulos/ntsb-WPR27FA039.html": "abb4292e6075c5467324283c5c5727266bead7d00dc01eb87c38432573ba9459",
     "bombardier-global-8000-records-guinness.html": "c11887bf115f7c87a84054260381c897de35a0062f6c328f639ce778f21483f9",
+    "cessna-t207a-ryan-air-bethel-anc27fa006.html": "d2ae1b0ad484726ff469ec88313da5ae9c166cc0e2a03f54b24d7815bd60fe0e",
     "cessna172-lincoln-2026.html": "fa1132b985dadee181be0154011dd6c2a49528035cab6ed94e065a24795568df",
     "challenger-300-san-fernando-lvgok.html": "a4f19c61918539c9a24d97ba59137b45d0746c879386acf66130026027fde354",
     "cirrus-sr22-misuri.html": "d7200ed0ad10942606f41b6d405b378250e5d0169003006cb26c53868c161494",
@@ -57,6 +59,7 @@
     "sitio:e1eb8cad6b80bc8db45b79a8": "83254d002708e0939409a53a8474c9c4c203c06c1143f19fd1e84c6d5f28c043",
     "valle-del-conlara-inauguracion.html": "028157920d32657c75b802e7da58091de327892be31023f429562345a8ac2f63",
     "valle-del-conlara-inauguracion.html:efemeride:2026": "fc0d67e16a1258ef6540cfed1d5df9c22fe71d96e4c1a899429fba0927d179f5",
-    "wright-primer-vuelo.html": "13445777e5196971e53138de8e696292c04c7f8e0e995086c84d4c822d9adc5d"
+    "wright-primer-vuelo.html": "13445777e5196971e53138de8e696292c04c7f8e0e995086c84d4c822d9adc5d",
+    "zodiac-ch601xl-gardner-2026.html": "32399554114dc2f9ba1036df78c7d7f5e3a45a043aef5d7248d3dd70c7f1252b"
   }
 }
