@@ -2,57 +2,57 @@
   "fuentes": {
     "ais-aic-a": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "AIS · Circulares AIC serie A"
     },
     "ais-aic-b": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "AIS · Circulares AIC serie B"
     },
     "ais-amdt": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "AIS · Enmiendas AIP"
     },
     "ais-sup-a": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "AIS · Suplementos AIP serie A"
     },
     "ais-sup-b": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "AIS · Suplementos nacionales serie B (MADHEL)"
     },
     "directorio": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "Bitácora · Directorio"
     },
     "faa-manuales": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "FAA · Manuales de aviación"
     },
     "jst-alertas": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "JST · Alertas de seguridad operacional"
     },
     "normas-navegacion": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "ANAC · Normativa de navegación aérea"
     },
     "normas-seguridad": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "ANAC · Normativa de seguridad operacional"
     },
     "raac": {
       "estado": "Revisada",
-      "fecha": "2027-01-01",
+      "fecha": "2027-01-02",
       "nombre": "ANAC · Resoluciones RAAC"
     }
   },
